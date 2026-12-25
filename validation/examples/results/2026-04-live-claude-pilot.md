@@ -1,5 +1,8 @@
 # Live Claude pilot experiment (2026-04-21)
 
+> This does not show that AICaC gives better answers. It asked four questions, one try each, and blocked the
+> assistant from opening files. The text below is the original write-up, and it claims more than the data supports.
+
 First controlled run of "AICaC with a real LLM deciding the answer". Small
 sample, but designed to be honest about what the router pattern delivers.
 
@@ -10,7 +13,7 @@ sample, but designed to be honest about what the router pattern delivers.
 - **Model**: Claude via Claude Code sub-agents (`subagent_type: general-purpose`).
 - **Formats compared**: `README_ONLY`, `AGENTS_ONLY`, `AICAC_SELECTIVE`.
   (AICaC-full-load was excluded — its behaviour is already covered by the
-  deterministic token measurements in `EXAMPLE_RESULTS.md`.)
+  token counts in [`validation/README.md`](../../README.md).)
 - **Questions**: 4, one per category.
   - IR-002: "What Python version is required?"
   - AU-001: "Why was FastAPI chosen over Flask?"
@@ -119,4 +122,4 @@ The driver script writes raw trial output + summary to `experiments/`.
 
 ## Raw data
 
-[`experiments/live_results.json`](../../../experiments/live_results.json)
+[`2026-04-live-claude-pilot.json`](2026-04-live-claude-pilot.json)

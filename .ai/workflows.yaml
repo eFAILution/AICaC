@@ -25,14 +25,12 @@ workflows:
         command: "make perf-ollama  # or perf-groq (free) / perf-claude / perf-openai"
     prerequisites:
       - Provider credentials (API key or local Ollama)
-    reference: validation/docs/testing-framework.md
+    reference: validation/README.md
     touches_components: [validation_framework]
   run_tests:
     description: Run pytest suite for the adoption action.
-    command: cd .github/actions/aicac-adoption && pytest
-    prerequisites:
-      - pip install pytest pytest-cov pyyaml jsonschema
-    reference: .github/actions/aicac-adoption/TESTING.md
+    command: uv run --no-project --with-requirements .github/requirements-dev.txt pytest .github/actions/aicac-adoption/tests
+    reference: AGENTS.md
     touches_components: [adoption_action]
   adopt_aicac:
     description: Add AICaC to an external project.
@@ -53,15 +51,15 @@ workflows:
     touches_components: [adoption_action]
   validate_compliance:
     description: Check every present canonical file, including optional index.yaml, against AICaC v2.0 schemas, cross-references, and quality heuristics.
-    command: python .github/actions/aicac-adoption/scripts/validate.py .
+    command: aicac check
     touches_components: [adoption_action]
   update_badge:
     description: Recompute and write compliance badge in README.md.
-    command: python .github/actions/aicac-adoption/scripts/update_badge.py <LEVEL> --project-path=.
+    command: aicac badge
     touches_components: [badging_system, adoption_action]
   generate_index:
     description: Regenerate the optional .ai/index.yaml routing file.
-    command: python .github/actions/aicac-adoption/scripts/generate_index.py .
+    command: aicac index
     touches_components: [adoption_action]
   contribute_to_spec:
     description: Propose a change to AICaC schemas or conventions.
@@ -72,15 +70,15 @@ workflows:
         command: git checkout -b feat/my-change
       - action: change_schema
         location: spec/v2/
-        note: Update schema + whitepaper + at least one example (sample project or this repo's .ai/).
+        note: Update schema + spec/README.md + at least one example (sample project or this repo's .ai/).
       - action: run_tests
-        command: cd .github/actions/aicac-adoption && pytest
+        command: uv run --no-project --with-requirements .github/requirements-dev.txt pytest .github/actions/aicac-adoption/tests
       - action: open_pr
         command: gh pr create
     touches_components: [specification]
 common_issues:
   schema_validation_failed:
-    symptom: jsonschema.ValidationError when running validate.py
+    symptom: jsonschema.ValidationError when running aicac check
     solution: Read the path in the error; consult spec/v2/*.schema.json for required shape.
   api_key_missing:
     symptom: Anthropic API key not found

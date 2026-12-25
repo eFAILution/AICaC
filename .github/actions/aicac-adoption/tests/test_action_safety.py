@@ -247,3 +247,8 @@ def test_leftover_toon_files_get_a_warning(project):
 
     (project / ".ai" / "context.toon").touch()
     assert ".ai/*.toon" in run_step(step, project, **off)[1]
+
+
+def test_the_pull_request_number_uses_the_name_the_pinned_action_gives_it():
+    """create-pull-request calls it pull-request-number. Any other name is silently empty."""
+    assert "steps.create-pr.outputs.pull-request-number" in ACTION_TEXT

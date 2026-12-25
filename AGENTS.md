@@ -1,67 +1,36 @@
-# AI Assistant Instructions (AICaC repo)
+# Working on AICaC
 
-This repository specifies and tools the **AI Context as Code (AICaC) v2.0**
-convention. It dogfoods itself: `.ai/` holds structured YAML validated against
-`spec/v2/` JSON Schemas.
+AICaC is a spec for a `.ai/` folder, plus the tools that check it. This repository uses it too.
 
-## Router — load ONLY the relevant file
+## Look things up
 
-Each `.ai/*.yaml` has a top-level `summary:` field. Read `summary` first to
-confirm you've picked the right file before loading the rest. The optional
-`.ai/index.yaml` advertises available keys per file without loading content.
+Past decisions and known errors are in `.ai/`. Run `uvx --from . aicac list` to see every entry on one line, and `uvx --from . aicac show ADR-008` to read one. Without the command, search `.ai/` for the id. Don't read whole files.
 
-| Query intent                                          | Load this file only       |
-|-------------------------------------------------------|---------------------------|
-| Project overview, entrypoints, dev/test commands      | `.ai/context.yaml`        |
-| Components, dependencies, data flow                   | `.ai/architecture.yaml`   |
-| How to do X, adoption steps, migration, measurement   | `.ai/workflows.yaml`      |
-| Why we did X, trade-offs, ADRs                        | one entry from `.ai/decisions.yaml` or `.ai/decisions/` |
-| Errors, validation failures, troubleshooting          | `.ai/errors.yaml`         |
-| Which ids/keys exist in each file                     | `.ai/index.yaml`          |
+## Where things are
 
-Decision and error files grow, so read one entry and not the whole file. Run
-`aicac list decisions`, then `aicac show ADR-008`. Without the command, search
-for the id and read from there. A file in `.ai/decisions/` is named by its id.
+| Path | What it is |
+|---|---|
+| `spec/README.md`, `spec/v2/` | The spec and its schemas |
+| `.github/actions/aicac-adoption/` | The GitHub Action, with its scripts and tests |
+| `pyproject.toml` | Turns those same scripts and schemas into the `aicac` command |
+| `skills/aicac/` | The skill. `.claude/skills/aicac/` and `.agents/skills/aicac/` link to it. |
+| `validation/` | Token measurements and the sample project |
 
-**Examples:**
-- "How do I run the measurements?" → `.ai/workflows.yaml` → `run_token_measurement`
-- "Why is v2.0 dict-keyed?" → `.ai/decisions.yaml` → `ADR-008`
-- "What does v1.x list form look like?" → `.ai/errors.yaml` → `DEPRECATED_V1_LIST_FORM`
-- "What commands can I run?" → `.ai/context.yaml` → `common_tasks`
+## Test
 
-## Working on this repo
+```bash
+uv run --no-project --with-requirements .github/requirements-dev.txt pytest .github/actions/aicac-adoption/tests
+uvx --from . aicac check
+uvx --from . aicac check validation/examples/sample-project
+```
 
-- **Canonical spec lives in `spec/v2/`.** Every `.ai/*.yaml` must validate.
-  Run: `python3 .github/actions/aicac-adoption/scripts/validate.py .`
-- **Changes to schemas** must include: schema update, whitepaper update, and
-  at least one example file update (this repo's `.ai/` and/or
-  `validation/examples/sample-project/.ai/`).
-- **Cross-references** (`touches_components`, `affects_components`,
-  `depends_on`, `superseded_by`) are validator-enforced. Don't add a workflow
-  referencing `api` if `api` isn't a component.
-- **Token measurements**: `make measure-all`. Results go to
-  `experiments/results.json`. Checked-in reference: `validation/examples/results/`.
-- **Tests**: `cd .github/actions/aicac-adoption && pytest`
-- **AICaC skill**: canonical body [`skills/aicac/SKILL.md`](skills/aicac/SKILL.md);
-  Claude Code adapter [`.claude/skills/aicac/`](.claude/skills/aicac/);
-  `.agents/skills` adapter [`.agents/skills/aicac/`](.agents/skills/aicac/)
-  — on-ramp to route, bootstrap, validate, and keep `.ai/` in sync.
+`uvx` keeps the copy it built. Add `--no-cache` after you change a script.
 
-## Quick facts
+## Rules
 
-- **Languages**: Python (tooling + validation), YAML (context files), Markdown
-  (specification + docs).
-- **Validator entry point**: `.github/actions/aicac-adoption/scripts/validate.py`
-- **Bootstrap entry point**: `.github/actions/aicac-adoption/scripts/bootstrap.py`
-- **Measurement entry point**: `validation/scripts/token_measurement.py`
-- **Live AI performance measurement**: `validation/scripts/performance_measurement.py`
-  (requires an API key — Ollama/Groq free tiers supported).
-
-## Honesty norms
-
-- Efficiency claims must be backed by [`validation/examples/EXAMPLE_RESULTS.md`](validation/examples/EXAMPLE_RESULTS.md)
-  or follow-up experiments. Do **not** re-introduce unvalidated "40-60%"
-  figures without data.
-- Note tokenizer mode (exact vs approximate) when citing measurement numbers.
-- `token_measurement.py` is deterministic; variance-based statistics (t-tests,
-  Cohen's d) belong with `performance_measurement.py`.
+- A change to a schema also updates `spec/README.md` and one example, either this repository's `.ai/` or the sample project.
+- The action runs in other people's repositories. It writes nothing unless `write` is `true` or `mode` is `setup`, every action is pinned to a full commit, and every Python package is locked by hash. `test_action_safety.py` checks this.
+- Don't claim that AICaC makes answers better, or quote a saving, without a measurement in `validation/`. Say whether a token count is exact or estimated.
+- Name only public projects in examples.
+- Use [Conventional Commits](https://www.conventionalcommits.org/). Releases and the changelog are built from them.
+- Commit messages can't have a Claude co-author line or a Claude session link. The hook in `.githooks/` and a CI check both block them. Turn the hook on with `git config core.hooksPath .githooks`.

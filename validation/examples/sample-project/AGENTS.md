@@ -1,6 +1,8 @@
 # AI Assistant Instructions
 
-This project uses **AI Context as Code (AICaC) v2.0** — structured YAML in `.ai/` validated against JSON Schemas in `spec/v2/`.
+This project keeps decisions, known errors and commands in `.ai/`, in the [AICaC](https://github.com/eFAILution/AICaC) format.
+
+Run `aicac list` to see every entry on one line, and `aicac show <id>` to read one. Without the command, use the table below and read the one entry you need.
 
 ## Router: load ONLY the relevant file
 

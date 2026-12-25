@@ -32,9 +32,8 @@ Thumbs.db
 htmlcov/
 *.cover
 
-# Results (keep examples, ignore user-generated)
+# Results
 results*.json
-!validation/examples/EXAMPLE_RESULTS.md
 
 # Real-world validation scratch — local clones of upstream projects used for
 # ad-hoc efficiency testing. Each carries its own .git; don't vendor.

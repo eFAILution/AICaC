@@ -1,57 +1,20 @@
-# Router recipe — answer a question using AICaC selective loading
+# Answer a question from `.ai/`
 
-When a user asks a project-context question in a repo that has `.ai/`:
+| The question | Where to look |
+|---|---|
+| Why is it like this? What else was considered? | `aicac list decisions` |
+| What does this error mean? | `aicac list errors` |
+| How do I do X here? | `aicac list workflows` |
+| What depends on this? | `aicac list components` |
+| How do I run or test it? | `.ai/context.yaml`, which is short |
 
-## Step 1: cheap discovery (≤1K tokens)
+1. Pick the entry by its title and run `aicac show <id>`. It takes several ids at once.
+2. If the entry names a component or another decision, and the question needs it, show that one too.
+3. Check that the code still matches. An entry records what was true when someone wrote it.
+4. Name the id in your answer, like `ADR-42`, so the user can find it.
 
-Read **one** of these (whichever is smaller / more available):
-1. `AGENTS.md` — authored router table
-2. `.ai/index.yaml` — auto-generated key index
-3. The top 5-10 lines of each `.ai/*.yaml` (look for `summary:` field)
+Without the command, search `.ai/` for a word from the question, then read from the matching id to the next id at the same indent. A file in `.ai/decisions/` is named by its id.
 
-## Step 2: classify the intent
+Don't read a whole `decisions.yaml` or `errors.yaml`. In one public project that costs 44,691 tokens, and a typical entry is 942.
 
-| User intent heuristic                                        | File to load          |
-|--------------------------------------------------------------|-----------------------|
-| "what is this project" / "how to run" / "deps" / "entry"     | `context.yaml`        |
-| "how does X work" / "architecture" / "components" / "flow"   | `architecture.yaml`   |
-| "how do I do X" / "add Y" / "run Z"                          | `workflows.yaml`      |
-| "why" / "rationale" / "trade-off" / "ADR"                    | `decisions.yaml`      |
-| error message / "fix" / "debug" / "troubleshoot"             | `errors.yaml`         |
-
-If ambiguous, bias toward `context.yaml` first (smallest, often contains the
-answer or points to the right file via `context_modules`).
-
-## Step 3: direct lookup
-
-Each v2.0 file is a dict keyed by stable id:
-- `architecture.yaml::components.<component_id>`
-- `workflows.yaml::workflows.<workflow_id>`
-- `decisions.yaml::decisions.<adr_id>` (e.g. `ADR-001`)
-- `errors.yaml::errors.<error_id>`
-
-Scan `.ai/index.yaml::keys` for id candidates that fuzzy-match the query
-before reading the full file. This avoids loading `workflows.yaml` just to
-discover none of its workflows matches.
-
-## Step 4: answer and cite
-
-Cite by `path::key`, e.g. `.ai/workflows.yaml::workflows.add_scanner`. Users
-can then navigate directly to the source.
-
-## Anti-patterns to avoid
-
-- **Loading all `.ai/` files upfront.** Defeats the point of the convention.
-  Measured cost: 3× README on this repo. If you already did this, stop and
-  restart the answer from the router.
-- **Loading README.md + AGENTS.md + every `.ai/` file.** Worst case. Do not
-  do this unless the user explicitly asks for a full repo overview.
-- **Ignoring cross-refs.** If `workflows.yaml::add_scanner.touches_components`
-  lists `scanner_registry`, load that one component from `architecture.yaml`,
-  not the whole file.
-
-## When no `.ai/` exists
-
-If the user is in a repo without `.ai/`, offer to bootstrap via
-[`bootstrap.md`](bootstrap.md) — but only if they've asked a project-context
-question recently. Do not proactively suggest AICaC on every unrelated query.
+If nothing fits, say so and use the code.
