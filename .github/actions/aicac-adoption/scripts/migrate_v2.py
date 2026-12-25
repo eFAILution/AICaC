@@ -251,7 +251,7 @@ MIGRATORS = {
 def migrate_file(path: Path, dry_run: bool = False) -> list[str]:
     if not path.exists():
         return []
-    with open(path) as fh:
+    with path.open(encoding='utf-8') as fh:
         data = yaml.safe_load(fh) or {}
     if not isinstance(data, dict):
         return []
@@ -259,7 +259,7 @@ def migrate_file(path: Path, dry_run: bool = False) -> list[str]:
     for migrator in MIGRATORS.get(path.name, []):
         changes.extend(migrator(data))
     if changes and not dry_run:
-        with open(path, "w") as fh:
+        with open(path, "w", encoding='utf-8') as fh:
             yaml.safe_dump(data, fh, default_flow_style=False, sort_keys=False)
     return changes
 
@@ -313,7 +313,7 @@ def main() -> int:
     elif args.dry_run:
         print(f"\nWould migrate {total} file(s). Re-run without --dry-run to apply.")
     else:
-        print(f"\nMigrated {total} file(s) to v2.0. Run validate.py to confirm.")
+        print(f"\nMigrated {total} file(s) to v2.0. Run: aicac check")
     return 0
 
 

@@ -1,5 +1,38 @@
-# Project-level tool config (bandit, etc.). AICaC itself is not packaged
-# from here — see validation/requirements.txt for the scripts' deps.
+# Makes `uvx --from git+https://github.com/eFAILution/AICaC@<full commit> aicac` work.
+# It is run by commit, not published, so the version here means nothing.
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aicac"
+version = "0"
+requires-python = ">=3.11"
+# uvx reads no lock file, so everything is listed here at an exact version.
+# Keep in step with .github/actions/aicac-adoption/requirements.txt. A test checks this.
+dependencies = [
+    "attrs==26.1.0",
+    "jsonschema==4.26.0",
+    "jsonschema-specifications==2025.9.1",
+    "pyyaml==6.0.5",
+    "referencing==0.37.0",
+    "rpds-py==2026.9.1",
+    "typing-extensions==4.16.0",
+]
+
+[project.scripts]
+aicac = "aicac.cli:main"
+
+[tool.setuptools]
+packages = ["aicac", "aicac.schemas"]
+
+[tool.setuptools.package-dir]
+aicac = ".github/actions/aicac-adoption/scripts"
+"aicac.schemas" = "spec/v2"
+
+[tool.setuptools.package-data]
+"aicac.schemas" = ["*.json"]
 
 [tool.bandit]
 # Exclude test directories — B101 (use of assert) is the standard pytest

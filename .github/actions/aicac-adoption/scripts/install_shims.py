@@ -86,7 +86,7 @@ def write_shim(project_path: Path, platform: str, dry_run: bool) -> tuple[str, b
 
     if not dry_run:
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content)
+        target.write_text(content, encoding='utf-8')
 
     return rel, True
 

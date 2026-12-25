@@ -109,17 +109,6 @@ version = "0.1.0"
         # v2.0 canonicalizes undetected types to 'other' (enum-safe).
         assert context['project']['type'] == 'other'
 
-    def test_create_with_ai_placeholder(self, temp_project_dir):
-        """Test create_with_ai returns minimal structure for now."""
-        bootstrap = AICaCBootstrap(str(temp_project_dir))
-        analysis = bootstrap.analyze_project()
-
-        # Call create_with_ai (currently just calls create_minimal_structure)
-        result = bootstrap.create_with_ai(analysis, 'openai')
-
-        assert result['status'] == 'success'
-        assert 'context.yaml' in result['files_created']
-
     def test_detect_package_json_with_invalid_json(self, temp_project_dir):
         """Test handling of invalid package.json."""
         # Create invalid package.json

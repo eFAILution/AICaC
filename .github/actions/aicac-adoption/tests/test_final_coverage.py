@@ -15,7 +15,7 @@ from update_badge import BadgeUpdater
 class TestFinalCoverage:
     """Final coverage push tests."""
 
-    def test_detect_project_name_cargo_toml_without_tomli(self, temp_project_dir):
+    def test_detect_project_name_cargo_toml(self, temp_project_dir):
         """Test Cargo.toml handling when tomli is not available."""
         # Create Cargo.toml
         cargo_content = """[package]

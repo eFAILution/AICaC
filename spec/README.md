@@ -41,7 +41,7 @@ The validator emits `DEPRECATION` warnings when it sees v1.x shapes. To migrate,
 run the migration helper:
 
 ```bash
-python .github/actions/aicac-adoption/scripts/migrate_v2.py .
+aicac migrate
 ```
 
 Concretely, migration is mechanical:
@@ -62,9 +62,10 @@ components:
 
 ## Schema validation
 
+[How to get the `aicac` command](../README.md#use-aicac-in-your-project).
+
 ```bash
-pip install jsonschema pyyaml
-python .github/actions/aicac-adoption/scripts/validate.py .
+aicac check
 ```
 
 Validator checks, in order:

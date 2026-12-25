@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -35,8 +36,10 @@ except ImportError:
     HAS_JSONSCHEMA = False
 
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
-SCHEMA_DIR_V2 = REPO_ROOT / "spec" / "v2"
+# Next to this file when installed as the aicac command, in spec/v2 in the repo.
+SCHEMA_DIR_V2 = Path(__file__).resolve().parent / "schemas"
+if not SCHEMA_DIR_V2.is_dir():
+    SCHEMA_DIR_V2 = Path(__file__).resolve().parents[4] / "spec" / "v2"
 
 # File-specific schemas (v2.0)
 SCHEMA_FILES = {
@@ -57,6 +60,12 @@ BADGE_URLS = {
     "Minimal": "https://img.shields.io/badge/AICaC-Minimal-green.svg",
     "None": "https://img.shields.io/badge/AICaC-Not%20Adopted-red.svg",
 }
+
+
+def _values(field: Any) -> list:
+    if isinstance(field, dict):
+        return list(field.values())
+    return field if isinstance(field, list) else []
 
 
 class AICaCValidator:
@@ -96,7 +105,7 @@ class AICaCValidator:
                 "warnings": [],
                 "info": [],
                 "error": ".ai/ directory not found",
-                "recommendation": "Run: python .github/actions/aicac-adoption/scripts/bootstrap.py .",
+                "recommendation": "Run: aicac init",
                 "badge": BADGE_URLS["None"],
                 "badge_markdown": self._badge_markdown("None"),
             }
@@ -150,7 +159,7 @@ class AICaCValidator:
                 continue
             path = self.ai_dir / filename
             try:
-                with open(path) as fh:
+                with path.open(encoding='utf-8') as fh:
                     self._parsed[filename] = yaml.safe_load(fh) or {}
             except yaml.YAMLError as exc:
                 self._error(f".ai/{filename}: invalid YAML - {exc}")
@@ -163,7 +172,7 @@ class AICaCValidator:
 
     def _run_schema_validation(self, found: dict[str, bool]) -> None:
         if not HAS_JSONSCHEMA:
-            self._warn("jsonschema not installed; schema validation skipped. pip install jsonschema")
+            self._error("jsonschema is not installed, so nothing could be checked. pip install jsonschema")
             return
 
         for filename, exists in found.items():
@@ -171,13 +180,13 @@ class AICaCValidator:
                 continue
             schema_file = self.schema_dir / SCHEMA_FILES[filename]
             if not schema_file.exists():
-                self._warn(f"Schema missing: {schema_file} — skipping {filename}")
+                self._error(f".ai/{filename}: not checked, because {schema_file} is missing")
                 continue
             try:
-                with open(schema_file) as fh:
+                with schema_file.open(encoding='utf-8') as fh:
                     schema = json.load(fh)
             except Exception as exc:
-                self._warn(f"Could not load {schema_file.name}: {exc}")
+                self._error(f".ai/{filename}: not checked, because {schema_file.name} did not load: {exc}")
                 continue
 
             validator = Draft202012Validator(schema)
@@ -267,7 +276,7 @@ class AICaCValidator:
                 continue
             path = self.ai_dir / filename
             try:
-                text = path.read_text()
+                text = path.read_text(encoding='utf-8')
             except Exception:
                 continue
             non_comment = [l for l in text.splitlines() if l.strip() and not l.lstrip().startswith("#")]
@@ -293,7 +302,7 @@ class AICaCValidator:
             if not path.exists():
                 return False
             try:
-                with open(path) as fh:
+                with path.open(encoding='utf-8') as fh:
                     self._parsed["context.yaml"] = yaml.safe_load(fh) or {}
             except yaml.YAMLError as exc:
                 self._error(f"context.yaml: Invalid YAML syntax - {exc}")
@@ -326,6 +335,11 @@ class AICaCValidator:
         common = ctx.get("common_tasks") or ctx.get("common_commands") or {}
         if not common:
             self._error("context.yaml: at least one 'common_task' is required")
+            ok = False
+
+        filled_in = [*_values(ctx.get("entrypoints")), *_values(common)]
+        if filled_in and all(re.match(r"\s*TODO\b", str(v)) for v in filled_in):
+            self._error("context.yaml: still the empty template. Replace the TODO entrypoints and common_tasks")
             ok = False
 
         return ok

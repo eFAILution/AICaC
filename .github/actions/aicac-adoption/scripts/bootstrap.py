@@ -3,7 +3,7 @@
 AICaC Bootstrap Script
 
 Generates initial .ai/ directory structure for projects adopting AICaC.
-Can use AI to help populate content based on project analysis.
+Never overwrites an existing context.yaml.
 """
 
 import os
@@ -60,9 +60,9 @@ class AICaCBootstrap:
         package_json = self.project_path / 'package.json'
         if package_json.exists():
             try:
-                with open(package_json) as f:
+                with package_json.open(encoding='utf-8') as f:
                     data = json.load(f)
-                    return data.get('name', self.project_path.name)
+                    return data.get('name', self.project_path.resolve().name)
             except:
                 pass
 
@@ -70,15 +70,15 @@ class AICaCBootstrap:
         cargo_toml = self.project_path / 'Cargo.toml'
         if cargo_toml.exists():
             try:
-                import tomli
+                import tomllib
                 with open(cargo_toml, 'rb') as f:
-                    data = tomli.load(f)
-                    return data.get('package', {}).get('name', self.project_path.name)
+                    data = tomllib.load(f)
+                    return data.get('package', {}).get('name', self.project_path.resolve().name)
             except:
                 pass
 
         # Fallback to directory name
-        return self.project_path.name
+        return self.project_path.resolve().name
 
     def create_minimal_structure(self, analysis: Dict) -> Dict:
         """Create minimal .ai/ structure without AI assistance."""
@@ -116,7 +116,7 @@ class AICaCBootstrap:
         }
 
         context_path = self.ai_dir / 'context.yaml'
-        with open(context_path, 'w') as f:
+        with open(context_path, 'w', encoding='utf-8') as f:
             yaml.dump(context, f, default_flow_style=False, sort_keys=False)
         files_created.append('context.yaml')
 
@@ -155,18 +155,12 @@ Ask your AI assistant to analyze your project and populate the .ai/ files:
 Based on my project structure, help me complete the .ai/context.yaml file
 and add relevant architecture.yaml and workflows.yaml files.
 ```
-
-### Using Free AI (via API)
-Run the bootstrap script with AI assistance:
-```bash
-python .github/actions/aicac-adoption/bootstrap.py --with-ai --api-key=YOUR_KEY
-```
 """
 
         readme_path = self.ai_dir / 'README.md'
-        with open(readme_path, 'w') as f:
-            f.write(readme_content)
-        files_created.append('README.md')
+        if not readme_path.exists():
+            readme_path.write_text(readme_content, encoding='utf-8')
+            files_created.append('README.md')
 
         return {
             'status': 'success',
@@ -174,33 +168,15 @@ python .github/actions/aicac-adoption/bootstrap.py --with-ai --api-key=YOUR_KEY
             'ai_dir': str(self.ai_dir),
         }
 
-    def create_with_ai(self, analysis: Dict, ai_service: str = 'github-copilot') -> Dict:
-        """Create structure with AI assistance (placeholder for future implementation)."""
-        # TODO: Implement AI-assisted generation
-        # This would call OpenAI API, Anthropic API, or use GitHub Copilot
-        # to generate more complete content based on project analysis
-
-        print("AI-assisted generation coming soon!")
-        print("For now, using minimal structure with TODO markers.")
-        print("\nYou can use your AI assistant to help complete the files:")
-        print("1. Open .ai/context.yaml in your editor")
-        print("2. Ask GitHub Copilot or your AI assistant to complete the TODOs")
-        print("3. Have your AI analyze your project structure to suggest architecture")
-
-        return self.create_minimal_structure(analysis)
-
     def generate_pr_body(self, result: Dict) -> str:
         """Generate PR description for AICaC adoption."""
         body = f"""## 🤖 Adopt AICaC (AI Context as Code)
 
-This PR introduces the [AICaC standard](https://github.com/eFAILution/AICaC) to improve how AI coding assistants understand your project.
+This PR introduces the [AICaC standard](https://github.com/eFAILution/AICaC) so AI coding assistants can look up why your project is the way it is.
 
 ### What is AICaC?
 
-AICaC introduces a `.ai/` directory with structured, machine-readable documentation that:
-- Reduces AI token usage by 40-60%
-- Provides direct queryability for AI assistants
-- Maintains single source of truth alongside your code
+AICaC adds a `.ai/` directory for things an AI assistant can't work out from the code, such as past decisions and known errors. The files are checked for mistakes, and each entry has an id so it can be looked up.
 
 ### Files Created
 
@@ -223,10 +199,7 @@ AICaC introduces a `.ai/` directory with structured, machine-readable documentat
    Based on my project, help me populate the .ai/ directory files
    ```
 
-4. **Add AICaC badge** to your README.md:
-   ```markdown
-   [![AICaC](https://img.shields.io/badge/AICaC-Minimal-green.svg)](https://github.com/eFAILution/AICaC)
-   ```
+4. **Add an AICaC badge** to your README.md once the check passes. It prints the right one.
 
 5. **Reference from AGENTS.md** (if you have one):
    ```markdown
@@ -252,35 +225,28 @@ def main():
     parser = argparse.ArgumentParser(description='Bootstrap AICaC structure')
     parser.add_argument('project_path', nargs='?', default='.',
                        help='Path to project (default: current directory)')
-    parser.add_argument('--with-ai', action='store_true',
-                       help='Use AI to help generate content')
-    parser.add_argument('--ai-service', default='github-copilot',
-                       choices=['github-copilot', 'openai', 'anthropic'],
-                       help='AI service to use')
     parser.add_argument('--pr-body', action='store_true',
-                       help='Generate PR body text')
+                       help='Print a pull request description for an existing .ai/ and change nothing')
 
     args = parser.parse_args()
 
     bootstrap = AICaCBootstrap(args.project_path)
 
-    # Analyze project
-    analysis = bootstrap.analyze_project()
-
-    # Create structure
-    if args.with_ai:
-        result = bootstrap.create_with_ai(analysis, args.ai_service)
-    else:
-        result = bootstrap.create_minimal_structure(analysis)
-
-    # Output
     if args.pr_body:
-        print(bootstrap.generate_pr_body(result))
-    else:
-        print(f"✅ AICaC structure created at {result['ai_dir']}")
-        print(f"📁 Files created: {', '.join(result['files_created'])}")
-        print("\n📝 Next: Review and complete TODO items in .ai/context.yaml")
+        files = sorted(p.name for p in bootstrap.ai_dir.glob('*') if p.is_file())
+        print(bootstrap.generate_pr_body({'files_created': files}))
+        return 0
+
+    if (bootstrap.ai_dir / 'context.yaml').exists():
+        print(f"{bootstrap.ai_dir}/context.yaml already exists. Nothing was changed.", file=sys.stderr)
+        return 1
+
+    result = bootstrap.create_minimal_structure(bootstrap.analyze_project())
+    print(f"✅ AICaC structure created at {result['ai_dir']}")
+    print(f"📁 Files created: {', '.join(result['files_created'])}")
+    print("\n📝 Next: Review and complete TODO items in .ai/context.yaml")
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

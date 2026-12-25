@@ -116,17 +116,10 @@ Examples:
 
 ## Validation Tool
 
-You can validate your AICaC compliance using the action scripts:
+Run this in your project. It needs [uv](https://docs.astral.sh/uv/).
 
 ```bash
-# Clone the AICaC repo (if not already cloned)
-git clone https://github.com/eFAILution/AICaC.git
-
-# Run validator on your project
-python AICaC/.github/actions/aicac-adoption/scripts/validate.py /path/to/your/project
-
-# Or from within your project directory
-python /path/to/AICaC/.github/actions/aicac-adoption/scripts/validate.py .
+uvx --from git+https://github.com/eFAILution/AICaC@<full commit SHA> aicac check
 ```
 
 Example output:
