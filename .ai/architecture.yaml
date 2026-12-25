@@ -18,7 +18,6 @@ components:
     files:
       - validation/scripts/token_measurement.py: Deterministic token accounting
       - validation/scripts/performance_measurement.py: AI response quality + latency
-      - validation/scripts/yaml_to_toon.py: Optional TOON re-encoding
       - validation/docs/testing-framework.md: Methodology
     external_dependencies:
       - tiktoken
@@ -31,7 +30,6 @@ components:
       - .github/actions/aicac-adoption/scripts/bootstrap.py: Bootstrap .ai/ scaffolding
       - .github/actions/aicac-adoption/scripts/validate.py: Schema + xref + quality validator
       - .github/actions/aicac-adoption/scripts/update_badge.py: README badge updater
-      - .github/actions/aicac-adoption/scripts/generate_toon.py: Optional TOON generator
       - .github/actions/aicac-adoption/scripts/generate_index.py: Optional index.yaml generator
     external_dependencies:
       - pyyaml

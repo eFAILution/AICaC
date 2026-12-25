@@ -112,8 +112,8 @@ This will:
 | `auto-migrate` | Open a PR with v1.x → v2.0 migration when v1.x shape is detected | `true` | No |
 | `regenerate-index` | Keep `.ai/index.yaml` in sync each maintain run | `true` | No |
 | `install-shims` | Comma-separated platforms to scaffold in setup mode: `cursor`, `copilot`, `windsurf`, `aider`, or `all`. **Transitional** — see note below. | `""` | No |
-| `generate-toon` | Generate `.toon` files alongside YAML (optional) | `false` | No |
-| `suggest-toon` | Suggest TOON migration via GitHub issue | `true` | No |
+| `generate-toon` | **Deprecated**, no-op. TOON support was removed. | `""` | No |
+| `suggest-toon` | **Deprecated**, no-op. TOON support was removed. | `""` | No |
 | `with-ai` | **Deprecated** — no-op. Use the skill or MCP server. | `false` | No |
 | `ai-service` | **Deprecated** — no-op. | `github-copilot` | No |
 

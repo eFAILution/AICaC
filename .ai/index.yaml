@@ -20,7 +20,6 @@ keys:
   - adopt_aicac
   - contribute_to_spec
   - generate_index
-  - generate_toon
   - run_performance_experiment
   - run_tests
   - run_token_measurement

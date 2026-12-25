@@ -1,5 +1,5 @@
 version: '2.0'
-summary: Common tasks for AICaC contributors — run token measurements, adopt AICaC in another project, update badges, generate TOON/index, contribute to the spec.
+summary: Common tasks for AICaC contributors — run token measurements, adopt AICaC in another project, update badges, generate the index, contribute to the spec.
 workflows:
   run_token_measurement:
     description: Measure token consumption across README / AGENTS / AICaC formats (deterministic, free).
@@ -62,10 +62,6 @@ workflows:
   generate_index:
     description: Regenerate the optional .ai/index.yaml routing file.
     command: python .github/actions/aicac-adoption/scripts/generate_index.py .
-    touches_components: [adoption_action]
-  generate_toon:
-    description: Regenerate optional TOON-encoded .ai/*.toon files for token-efficient loading.
-    command: python .github/actions/aicac-adoption/scripts/generate_toon.py .
     touches_components: [adoption_action]
   contribute_to_spec:
     description: Propose a change to AICaC schemas or conventions.

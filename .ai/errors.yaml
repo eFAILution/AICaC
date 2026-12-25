@@ -79,7 +79,7 @@ errors:
       - GITHUB_TOKEN lacks required scopes
     solutions:
       - "Settings > Actions > General > Workflow permissions > enable 'Allow GitHub Actions to create and approve pull requests'"
-      - "Ensure workflow has permissions.pull-requests: write and issues: write"
+      - "Ensure workflow has permissions.contents: write and pull-requests: write"
     reference: .github/workflows/validate-aicac.yml
   PYTEST_COVERAGE_BELOW_THRESHOLD:
     symptom: "FAILED: coverage below 80% threshold"

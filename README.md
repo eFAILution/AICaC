@@ -113,12 +113,12 @@ AICaC/
 │   └── v2/                             # JSON Schemas for every file
 ├── .claude/skills/aicac/               # Claude Code skill: router / bootstrap / validate / sync
 ├── .github/
-│   ├── actions/aicac-adoption/         # Composite action: bootstrap, validate, badge, TOON
+│   ├── actions/aicac-adoption/         # Composite action: bootstrap, validate, badge
 │   └── workflows/validate-aicac.yml    # CI for this repo
 └── validation/
     ├── README.md
     ├── docs/                           # Methodology, quick-start, publication roadmap
-    ├── scripts/                        # token_measurement.py, performance_measurement.py, yaml_to_toon.py
+    ├── scripts/                        # token_measurement.py, performance_measurement.py
     └── examples/
         ├── EXAMPLE_RESULTS.md          # Real measurement results, honestly framed
         ├── results/                    # Committed raw JSON results
