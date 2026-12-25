@@ -30,6 +30,11 @@ Checks `.ai/` on every run and changes nothing:
 - Leaves an index alone if it was not made by our generator
 - Set `write: 'true'` to get a pull request with the fixes instead
 
+### ✅ Validate Mode
+Runs the compliance check without badge, index, migration-PR, or TOON maintenance writes. Set
+`strict: 'true'` to make warnings and errors fail the Action. Strict mode remains a hard gate when
+a migration is staged; only non-strict migration runs may continue so the migration PR can open.
+
 ## Usage
 
 ### Option 1: Bootstrap AICaC (For New Adopters)
@@ -98,21 +103,20 @@ The pull request only opens from your default branch. GitHub signs its commit wh
 - name: Validate AICaC
   uses: eFAILution/AICaC/.github/actions/aicac-adoption@main
   with:
-    mode: maintain
-    update-badge: 'false'
+    mode: validate
 ```
 
 ## Inputs
 
 | Input | Description | Default | Required |
 |-------|-------------|---------|----------|
-| `mode` | Operation mode: `setup` or `maintain` | `maintain` | No |
+| `mode` | Operation mode: `setup`, `maintain`, or read-only `validate` | `maintain` | No |
 | `github-token` | GitHub token for creating PRs | `${{ github.token }}` | No |
 | `project-path` | Path to project directory | `.` | No |
 | `write` | Open a pull request with fixes. Without it, the badge, index and migration settings below only report. | `false` | No |
 | `update-badge` | Auto-update badge in README | `true` | No |
-| `strict` | Fail on any schema violation (maintain mode) | `false` | No |
-| `auto-migrate` | Open a PR with v1.x → v2.0 migration when v1.x shape is detected | `true` | No |
+| `strict` | Pass `--strict` so warnings and errors always fail (`maintain` or `validate`, including staged migration) | `false` | No |
+| `auto-migrate` | In `maintain`, stage and open a PR for v1.x → v2.0 migration when needed | `true` | No |
 | `regenerate-index` | Keep `.ai/index.yaml` in sync each maintain run | `true` | No |
 | `install-shims` | Comma-separated platforms to scaffold in setup mode: `cursor`, `copilot`, `windsurf`, `aider`, or `all`. **Transitional** — see note below. | `""` | No |
 | `generate-toon` | **Deprecated**, no-op. TOON support was removed. | `""` | No |
@@ -165,6 +169,7 @@ Validates AICaC compliance:
 **Standalone usage:**
 ```bash
 python scripts/validate.py /path/to/project
+python scripts/validate.py . --json-output validation.json
 ```
 
 ### scripts/update_badge.py
