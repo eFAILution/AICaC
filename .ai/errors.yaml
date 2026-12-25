@@ -93,12 +93,11 @@ errors:
   BADGE_NOT_UPDATING:
     symptom: AICaC badge in README.md not updating automatically
     common_causes:
-      - Workflow not triggered on .ai/ changes
+      - The action only reports a wrong badge unless write is true
       - update-badge input set to false
       - README.md not found
     solutions:
-      - Check workflow triggers in .github/workflows/validate-aicac.yml
-      - "Ensure update-badge: true in action inputs"
+      - "Set write: 'true' on the action to get a pull request with the right badge"
       - "Manual: python .github/actions/aicac-adoption/scripts/update_badge.py <LEVEL>"
   WRONG_COMPLIANCE_LEVEL:
     symptom: Badge shows lower compliance level than expected

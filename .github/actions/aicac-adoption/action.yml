@@ -1,7 +1,7 @@
 name: 'AICaC Adoption & Maintenance'
 description: >-
-  Bootstrap AICaC adoption with PR creation and maintain compliance with automatic badge updates.
-  Required workflow permissions: contents:write, pull-requests:write.
+  Check a project's .ai/ files. Read-only unless you ask for fixes with write: 'true'.
+  Needs contents: read. Setup mode and write: 'true' also need contents: write and pull-requests: write.
 branding:
   icon: 'cpu'
   color: 'blue'
@@ -16,6 +16,13 @@ inputs:
     description: 'GitHub token for creating PRs (required for setup mode)'
     required: false
     default: ${{ github.token }}
+
+  write:
+    description: >-
+      Set to true to open a pull request with fixes, from the default branch only.
+      By default the action reports what is out of date and changes nothing.
+    required: false
+    default: 'false'
 
   project-path:
     description: 'Path to the project directory'
@@ -33,7 +40,7 @@ inputs:
     default: 'github-copilot'
 
   update-badge:
-    description: 'Automatically update badge in README.md (maintain mode)'
+    description: 'Look after the README badge. Reports a wrong badge, or fixes it when write is true.'
     required: false
     default: 'true'
 
@@ -46,13 +53,13 @@ inputs:
     description: >-
       If v1.x .ai/ shape is detected: stage the v2.0 migration in the CI working tree
       so validation passes (no commits to non-default branches), and on the default
-      branch open an aicac/migrate-v2 PR with the migrated files. Set to false to
+      branch open a pull request with the migrated files if write is true. Set to false to
       keep validation fail-fast on v1.x.
     required: false
     default: 'true'
 
   regenerate-index:
-    description: 'Keep .ai/index.yaml in sync on every maintain run. Commits the regenerated file if it changed.'
+    description: 'Look after .ai/index.yaml. Fails if a committed index is out of date, or fixes it when write is true.'
     required: false
     default: 'true'
 
@@ -93,7 +100,7 @@ outputs:
     value: ${{ steps.check-migration.outputs.needed }}
 
   index-stale:
-    description: 'True if .ai/index.yaml was regenerated during this run'
+    description: 'True if .ai/index.yaml is missing or does not match the other .ai/ files'
     value: ${{ steps.index-changes.outputs.changed }}
 
   schema-violations:
@@ -104,7 +111,7 @@ runs:
   using: 'composite'
   steps:
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: '3.11'
 
@@ -115,7 +122,7 @@ runs:
         GENERATE_TOON: ${{ inputs.generate-toon }}
         SUGGEST_TOON: ${{ inputs.suggest-toon }}
       run: |
-        pip install pyyaml jsonschema
+        pip install --quiet --require-hashes --only-binary :all: -r "${{ github.action_path }}/requirements.txt"
         if compgen -G "$PROJECT_PATH/.ai/*.toon" > /dev/null; then
           echo "::warning::Nothing updates .ai/*.toon files any more. Delete them so agents don't read old copies."
         fi
@@ -176,15 +183,31 @@ runs:
     - name: Create Pull Request
       if: inputs.mode == 'setup' && steps.check-existing.outputs.needs-setup == 'true'
       id: create-pr
-      uses: peter-evans/create-pull-request@v8
+      uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
       with:
         token: ${{ inputs.github-token }}
         commit-message: 'chore: adopt AICaC standard for AI-readable documentation'
         title: '🤖 Adopt AICaC (AI Context as Code)'
         body: ${{ steps.pr-body.outputs.pr-body }}
         branch: aicac/bootstrap
+        sign-commits: true
         delete-branch: true
         labels: documentation, enhancement, aicac
+
+    # The checks below work by making the fixes and looking at what changed.
+    # "Put the files back" undoes that, so later steps in the job see no changes.
+    - name: Keep a copy of the files
+      if: inputs.mode != 'setup' && steps.check-existing.outputs.needs-setup == 'false'
+      shell: bash
+      env:
+        PROJECT_PATH: ${{ inputs.project-path }}
+      run: |
+        cd "$PROJECT_PATH"
+        COPY="$RUNNER_TEMP/aicac-before"
+        rm -rf "$COPY"
+        mkdir -p "$COPY"
+        cp -pR .ai "$COPY/"
+        if [ -f README.md ]; then cp -p README.md "$COPY/"; fi
 
     # MAINTAIN MODE - Detect v1.x shape (informs auto-migrate below)
     - name: Check for v1.x → v2.0 migration
@@ -210,11 +233,9 @@ runs:
     # MAINTAIN MODE - Stage v1.x → v2.0 migration in the working tree before
     # validation runs. Without this step the v2.0 validator fail-fasts on v1.x
     # schema errors and the action never reaches the auto-migrate PR step,
-    # which deadlocks consumers upgrading from a v1.x .ai/ (the bump PR can't
-    # merge, so the new action never runs on the default branch to open the
-    # migration PR). Migration is idempotent and matches the migrate_v2 PR
-    # path exactly. The working-tree changes are picked up by the
-    # peter-evans step below on the default branch and discarded otherwise.
+    # which deadlocks consumers upgrading from a v1.x .ai/. Migration is
+    # idempotent. "Open a pull request with fixes" picks up the changes when
+    # write is true, and they are discarded otherwise.
     - name: Stage v2.0 migration in working tree
       if: >-
         (inputs.mode == 'maintain' || inputs.mode == 'validate')
@@ -226,7 +247,7 @@ runs:
       run: |
         cd "$PROJECT_PATH"
         python ${{ github.action_path }}/scripts/migrate_v2.py .
-        echo "📦 v2.0 migration staged in working tree (commit happens via aicac/migrate-v2 PR on default branch)"
+        echo "📦 v2.0 migration staged in working tree (nothing is committed)"
 
     # MAINTAIN MODE - Validate and update
     - name: Check AICaC compliance
@@ -287,8 +308,8 @@ runs:
 
     # Skip the badge writer while a migration is staged: the level reported
     # by validate.py on the v1.x tree (or partially-migrated tree) doesn't
-    # reflect what compliance will be after migration lands. The migrate-v2
-    # PR's own CI run on the migrated tree will refresh the badge correctly.
+    # reflect what compliance will be after migration lands. The next
+    # run on the migrated tree will refresh the badge correctly.
     - name: Update badge in README
       if: >-
         inputs.mode == 'maintain'
@@ -300,6 +321,10 @@ runs:
         LEVEL: ${{ steps.check-compliance.outputs.level }}
       run: |
         cd "$PROJECT_PATH"
+        if [ ! -f README.md ]; then
+          echo "No README.md here, so there is no badge to check."
+          exit 0
+        fi
         python ${{ github.action_path }}/scripts/update_badge.py "$LEVEL" --project-path=.
 
     - name: Check for badge changes
@@ -310,7 +335,7 @@ runs:
         PROJECT_PATH: ${{ inputs.project-path }}
       run: |
         cd "$PROJECT_PATH"
-        if git diff --quiet README.md; then
+        if git diff --quiet -- README.md; then
           echo "changed=false" >> $GITHUB_OUTPUT
           echo "✅ Badge already accurate"
         else
@@ -318,20 +343,7 @@ runs:
           echo "📝 Badge updated in README.md"
         fi
 
-    # Guard: when a migration is staged, badge changes flow into the
-    # aicac/migrate-v2 PR alongside the migrated .ai/ files, not into the
-    # current branch. This prevents leaking a "Standard"/"Comprehensive" badge
-    # onto main while the .ai/ shape on main is still v1.x.
-    - name: Commit badge update
-      if: >-
-        inputs.mode == 'maintain'
-        && inputs.update-badge == 'true'
-        && steps.badge-changes.outputs.changed == 'true'
-        && steps.check-migration.outputs.needed != 'true'
-      uses: stefanzweifel/git-auto-commit-action@v5
-      with:
-        commit_message: 'docs: update AICaC badge to reflect ${{ steps.check-compliance.outputs.level }} compliance'
-        file_pattern: README.md
+    # Nothing is committed here. "Report or fix" below decides what happens to the changes.
 
     # INDEX REGENERATION - Keep .ai/index.yaml in sync
     - name: Regenerate .ai/index.yaml
@@ -357,7 +369,13 @@ runs:
         PROJECT_PATH: ${{ inputs.project-path }}
       run: |
         cd "$PROJECT_PATH"
-        if git diff --quiet .ai/index.yaml 2>/dev/null \
+        # Some projects write this file by hand or with their own tool
+        BEFORE="$RUNNER_TEMP/aicac-before/.ai/index.yaml"
+        if [ -f "$BEFORE" ] && ! head -1 "$BEFORE" | grep -q generate_index.py; then
+          cp -p "$BEFORE" .ai/index.yaml
+          echo "changed=false" >> $GITHUB_OUTPUT
+          echo ".ai/index.yaml was not made by this tool. Leaving it alone."
+        elif git diff --quiet .ai/index.yaml 2>/dev/null \
            && ! git ls-files --others --exclude-standard .ai/index.yaml | grep -q .; then
           echo "changed=false" >> $GITHUB_OUTPUT
           echo "✅ .ai/index.yaml already in sync"
@@ -366,69 +384,96 @@ runs:
           echo "📝 .ai/index.yaml regenerated"
         fi
 
-    # Guard: when a migration is staged, the regenerated index reflects
-    # v2.0-shaped data and must travel with the migrated files in the
-    # aicac/migrate-v2 PR — not be committed alone to main where the .ai/
-    # files on disk are still v1.x.
-    - name: Commit index update
-      if: >-
-        inputs.mode == 'maintain'
-        && inputs.regenerate-index == 'true'
-        && steps.index-changes.outputs.changed == 'true'
-        && steps.check-migration.outputs.needed != 'true'
-      uses: stefanzweifel/git-auto-commit-action@v5
-      with:
-        commit_message: 'chore(ai): regenerate .ai/index.yaml'
-        file_pattern: '.ai/index.yaml'
-
-    # AUTO-MIGRATE - v1.x → v2.0 PR (default branch only)
-    - name: Check default branch for auto-migrate
-      if: >-
-        inputs.mode == 'maintain'
-        && inputs.auto-migrate == 'true'
-        && steps.check-migration.outputs.needed == 'true'
-      id: migrate-default-branch
+    # FIXES - Report what is out of date, or open one pull request when write is true.
+    - name: Report or fix
+      if: inputs.mode == 'maintain' && steps.check-existing.outputs.needs-setup == 'false'
+      id: fixes
       shell: bash
+      env:
+        PROJECT_PATH: ${{ inputs.project-path }}
+        WRITE: ${{ inputs.write }}
+        MIGRATION: ${{ steps.check-migration.outputs.needed }}
+        BADGE: ${{ steps.badge-changes.outputs.changed }}
+        INDEX: ${{ steps.index-changes.outputs.changed }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
-        DEFAULT_BRANCH=$(git remote show origin | sed -n 's/.*HEAD branch: //p')
-        CURRENT_REF="${GITHUB_REF#refs/heads/}"
-        if [ "$CURRENT_REF" = "$DEFAULT_BRANCH" ]; then
-          echo "is-default=true" >> "$GITHUB_OUTPUT"
-        else
-          echo "is-default=false" >> "$GITHUB_OUTPUT"
-          echo "⏭️  Skipping v2 auto-migrate (not on default branch: $CURRENT_REF)"
+        cd "$PROJECT_PATH"
+
+        if [ "$WRITE" = "true" ]; then
+          if [ -z "$DEFAULT_BRANCH" ]; then
+            DEFAULT_BRANCH=$(git ls-remote --symref origin HEAD | sed -n 's|^ref: refs/heads/\(.*\)[[:space:]]HEAD$|\1|p')
+          fi
+          # pull_request_target reports the default branch but may have a stranger's code checked out
+          if [ "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH" ] && [ "$GITHUB_EVENT_NAME" != "pull_request_target" ]; then
+            # With nothing to fix, this closes a leftover pull request
+            echo "open-pr=true" >> "$GITHUB_OUTPUT"
+            # git add refuses the whole list if one path is missing
+            PATHS="$PROJECT_PATH/.ai"
+            if [ "$BADGE" = "true" ]; then PATHS="$PATHS,$PROJECT_PATH/README.md"; fi
+            echo "paths=$PATHS" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
         fi
 
-    # Note: migration was already staged in the working tree earlier (see
-    # "Stage v2.0 migration in working tree"), and the index was regenerated
-    # against the migrated files in "Regenerate .ai/index.yaml". On the
-    # default branch peter-evans below picks up both as uncommitted changes.
-    - name: Open v2.0 migration PR
-      if: >-
-        inputs.mode == 'maintain'
-        && inputs.auto-migrate == 'true'
-        && steps.check-migration.outputs.needed == 'true'
-        && steps.migrate-default-branch.outputs.is-default == 'true'
-      uses: peter-evans/create-pull-request@v8
+        if [ "$MIGRATION" != "true" ] && [ "$BADGE" != "true" ] && [ "$INDEX" != "true" ]; then
+          echo "Nothing to fix."
+          exit 0
+        fi
+
+        if [ "$WRITE" = "true" ]; then
+          echo "::notice::Some AICaC files are out of date. A pull request with fixes opens when this runs on $DEFAULT_BRANCH."
+          exit 0
+        fi
+
+        TIP="Or set write: 'true' on the AICaC action to get a pull request with fixes."
+        if [ "$MIGRATION" = "true" ]; then
+          echo "::warning::.ai/ still uses the old v1 shape. The index and badge are not checked until it moves to v2. $TIP"
+          exit 0
+        fi
+        if [ "$BADGE" = "true" ]; then
+          echo "::warning::The AICaC badge in README.md is missing or wrong. The right one is in the change below. $TIP To skip this check, set update-badge: 'false'."
+          git --no-pager diff -- README.md
+        fi
+        if [ "$INDEX" = "true" ]; then
+          if git ls-files --error-unmatch .ai/index.yaml > /dev/null 2>&1; then
+            echo "::error::.ai/index.yaml is out of date. Save the change below as fix.patch and run 'git apply fix.patch' from the top folder of the repo. $TIP"
+            git --no-pager diff --no-relative -- .ai/index.yaml
+            exit 1
+          fi
+          echo "::notice::This project has no .ai/index.yaml. It is optional."
+        fi
+
+    # The pull request is made through GitHub's API, so its commit is signed
+    # when the token is the job's own or a GitHub App's. (#27)
+    - name: Open a pull request with fixes
+      if: steps.fixes.outputs.open-pr == 'true'
+      uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
       with:
         token: ${{ inputs.github-token }}
-        commit-message: 'refactor(ai): migrate .ai/ to v2.0 canonical shape'
-        title: 'refactor(ai): migrate .ai/ to v2.0 canonical shape'
-        body: |
-          Automated migration from AICaC v1.x to v2.0 canonical shape.
-
-          Changes applied by `migrate_v2.py`:
-          - `components:` list → dict keyed by component name
-          - `decisions:` list → dict keyed by ADR id
-          - `errors:`/`error_patterns:` list → dict keyed by error id
-          - `common_commands:` → `common_tasks:`
-          - `version:` bumped `1.x` → `2.0`
-          - `.ai/index.yaml` regenerated against the migrated files
-
-          Review the diff, then merge to complete the migration. While this
-          PR is open the action stages the same migration in CI working
-          trees so validation passes on other branches; nothing is committed
-          to those branches — only this PR carries the change.
-        branch: aicac/migrate-v2
+        sign-commits: true
+        add-paths: ${{ steps.fixes.outputs.paths }}
+        branch: aicac/update
         delete-branch: true
-        labels: aicac, migration
+        commit-message: 'chore(ai): update .ai/ files and badge'
+        title: 'chore(ai): update .ai/ files and badge'
+        body: |
+          The AICaC action found files that were out of date and fixed them.
+          This can include `.ai/index.yaml`, the README badge, and a move from the v1 shape to v2.
+
+          Checks may not start by themselves on this pull request, because a workflow opened it.
+          If so, close and reopen it.
+
+    - name: Put the files back
+      if: always() && inputs.mode != 'setup' && steps.fixes.outputs.open-pr != 'true'
+      shell: bash
+      env:
+        PROJECT_PATH: ${{ inputs.project-path }}
+      run: |
+        cd "$PROJECT_PATH"
+        COPY="$RUNNER_TEMP/aicac-before"
+        if [ -d "$COPY/.ai" ]; then
+          rm -rf .ai
+          cp -pR "$COPY/.ai" .
+        fi
+        if [ -f "$COPY/README.md" ]; then cp -p "$COPY/README.md" .; fi
+        rm -rf "$COPY"
