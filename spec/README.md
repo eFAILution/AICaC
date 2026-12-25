@@ -6,13 +6,47 @@ Machine-readable JSON Schemas for the `.ai/` directory convention, versioned by 
 
 ```
 spec/
-├── v1/   # v1.x shapes — accepted for backward compatibility
-└── v2/   # v2.0 canonical shapes — dict-keyed, schema-validated
+└── v2/   # 2.x schemas, for both 2.0 and 2.1
 ```
 
 ## Versions
 
-### v2.0 (current canonical)
+### v2.1 (current)
+
+**One file per decision.** A decision can live in `.ai/decisions/<ID>.yaml` as
+well as in `decisions.yaml`. The file has the same shape as `decisions.yaml`,
+with one entry, and the id is the file name:
+
+```yaml
+# .ai/decisions/ADR-42.yaml
+version: '2.1'
+decisions:
+  ADR-42:
+    title: Use Redis for sessions
+    status: accepted
+    context: Sessions have to survive a restart and be shared between servers.
+    decision: Keep them in Redis with a one hour expiry.
+```
+
+- Use either place or both. An id can only be in one of them.
+- Two branches that each add a decision no longer edit the same file.
+- `index.yaml` points at the folder and doesn't list the files, so a new
+  decision never makes it out of date.
+- `rationale` can be a short paragraph as well as a list.
+
+**Read one entry, not the whole file.** `aicac list decisions` prints one line
+per decision and `aicac show ADR-42` prints one entry. Without the command,
+search for the id and read from there. `show` works for errors, workflows and
+components too.
+
+**Moving from 2.0.** Set `version: '2.1'` in `context.yaml`. Until then nothing
+changes, and problems in `.ai/decisions/` are only warnings. `aicac split` does
+the move for you: it gives every decision its own file and removes
+`decisions.yaml`. It tries the move on a copy first, and changes nothing if a
+decision would differ or the result would not pass. Add `--records-only` to leave `decisions.yaml` alone and only
+fix files already in the folder.
+
+### v2.0
 
 Canonical shape for every multi-entry file is a **dict keyed by stable id**:
 
@@ -92,6 +126,6 @@ combinator error instead of prescribing an arbitrary representation.
 
 ## Backward compatibility
 
-v2.0 validator accepts v1.x files and warns. Bootstrap generates v2.0 by
+v2.0 validator accepts v1.x files and warns. Bootstrap generates v2.1 by
 default. `common_commands` remains accepted as an alias for `common_tasks` with
 deprecation warning; it will be removed in v3.0.

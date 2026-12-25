@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/eFAILution/AICaC/spec/v2/decisions.schema.json",
   "title": "AICaC decisions.yaml",
-  "description": "Architectural Decision Records. Canonical form: dict keyed by ADR id (e.g. ADR-001).",
+  "description": "Architectural Decision Records. Canonical form: dict keyed by ADR id (e.g. ADR-001). Since 2.1, also the shape of .ai/decisions/<ID>.yaml, which holds exactly one entry named after the file.",
   "type": "object",
   "required": ["version", "decisions"],
   "properties": {
@@ -28,7 +28,8 @@
                 "context": { "type": "string", "minLength": 10 },
                 "decision": { "type": "string", "minLength": 5 },
                 "rationale": {
-                  "type": "array",
+                  "description": "A list of reasons, or (since 2.1) a short paragraph.",
+                  "type": ["array", "string"],
                   "items": { "type": "string" }
                 },
                 "consequences": {

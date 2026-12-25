@@ -1,4 +1,4 @@
-version: '2.0'
+version: '2.1'
 summary: TaskFlow — Python 3.11 + FastAPI REST API for task management, SQLite by default.
 project:
   name: taskflow

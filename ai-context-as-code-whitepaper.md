@@ -326,6 +326,8 @@ decisions:
         - "Easier to open-source core without compliance specifics"
 ```
 
+Since spec 2.1 a decision can also be a file of its own, `.ai/decisions/<ID>.yaml`, in the same shape. Tools should read the one entry they need and not the whole file. See [spec/README.md](spec/README.md).
+
 ### 5. Error Resolution Context (`.ai/errors.yaml`)
 
 **Purpose:** Map common errors to solutions

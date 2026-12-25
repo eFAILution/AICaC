@@ -2,28 +2,14 @@
 
 import json
 import re
-import sys
 import tomllib
 from pathlib import Path
 
 import pytest
+from scripts import cli, validate
 
 ACTION_DIR = Path(__file__).parents[1]
 REPO_ROOT = ACTION_DIR.parents[2]
-sys.path.insert(0, str(ACTION_DIR))
-
-from scripts import cli, validate  # noqa: E402
-
-
-@pytest.fixture
-def aicac(monkeypatch, capsys):
-    def run(*args):
-        monkeypatch.setattr(sys, "argv", ["aicac", *map(str, args)])
-        code = cli.main()
-        captured = capsys.readouterr()
-        return code, captured.out + captured.err
-
-    return run
 
 
 def test_locked_versions_match_the_action():

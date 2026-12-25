@@ -187,10 +187,12 @@ This runs in any project. You need [uv](https://docs.astral.sh/uv/), and no clon
 ```bash
 alias aicac='uvx --from git+https://github.com/eFAILution/AICaC@<full commit SHA> aicac'
 
-aicac init     # create a starter .ai/
-aicac check    # validate it
-aicac index    # rebuild .ai/index.yaml, replacing what is there
-aicac badge    # set the badge in README.md
+aicac init             # create a starter .ai/
+aicac check            # validate it
+aicac list decisions   # one line per decision
+aicac show ADR-42      # just that entry
+aicac index            # rebuild .ai/index.yaml, replacing what is there
+aicac badge            # set the badge in README.md
 ```
 
 Take the commit from the [releases page](https://github.com/eFAILution/AICaC/releases). It has to be newer than 0.6.0.
@@ -231,6 +233,7 @@ project-root/
     ├── architecture.yaml        # Components, dependencies, data flow
     ├── workflows.yaml           # Common tasks with exact commands
     ├── decisions.yaml           # ADRs keyed by id
+    ├── decisions/ADR-42.yaml    # Or one file per decision (spec 2.1)
     ├── errors.yaml              # Error patterns keyed by id
     └── index.yaml               # Auto-generated: token-cheap routing keys
 ```

@@ -119,6 +119,9 @@ class AICaCValidator:
         found_files = self._check_files()
         self._parse_files(found_files)
         self._run_schema_validation(found_files)
+        # The schemas have reported these. The checks below need something to look up keys in.
+        self._parsed = {k: v if isinstance(v, dict) else None for k, v in self._parsed.items()}
+        self._add_decision_files(found_files)
         self._run_xref_validation(found_files)
         self._run_quality_heuristics(found_files)
 
@@ -184,7 +187,8 @@ class AICaCValidator:
         for filename, exists in found.items():
             if not exists or self._parsed.get(filename) is None:
                 continue
-            schema_file = self.schema_dir / SCHEMA_FILES[filename]
+            schema_name = "decisions.yaml" if filename.startswith("decisions/") else filename
+            schema_file = self.schema_dir / SCHEMA_FILES[schema_name]
             if not schema_file.exists():
                 self._error(f".ai/{filename}: not checked, because {schema_file} is missing")
                 continue
@@ -331,6 +335,63 @@ class AICaCValidator:
                         self._error(
                             f"architecture.yaml[{cid}].depends_on references unknown component '{dep}'"
                         )
+
+    # -------------------------------------------------------- decision files
+
+    def _add_decision_files(self, found: dict[str, bool]) -> None:
+        """Spec 2.1: .ai/decisions/<ID>.yaml holds one decision, in the same shape as decisions.yaml.
+
+        Projects that still say 2.0 only get warnings, since the folder meant nothing then.
+        """
+        files = {f"decisions/{p.name}": True for p in sorted((self.ai_dir / "decisions").glob("*.yaml"))}
+        context = self._parsed.get("context.yaml")
+        version = str(context.get("version", "")) if isinstance(context, dict) else ""
+        enforced = bool(re.match(r"2\.0*[1-9]", version))
+
+        main = self._parsed.get("decisions.yaml")
+        main = main if isinstance(main, dict) else {}
+        merged = main.get("decisions") or {}
+        if isinstance(merged, list):
+            merged = {str(d.get("id")): d for d in merged if isinstance(d, dict)}
+        merged = dict(merged) if isinstance(merged, dict) else {}
+
+        already_reported = len(self.errors)
+        for path in sorted((self.ai_dir / "decisions").glob("*.yml")):
+            self._error(f".ai/decisions/{path.name}: the name has to end in .yaml")
+        self._parse_files(files)
+        bare = []
+        for name in list(files):
+            entry_id, document = Path(name).stem, self._parsed[name]
+            if not isinstance(document, dict):
+                if document is not None:  # None means the parser already reported it
+                    self._error(f".ai/{name}: expected keys at the top level")
+                files[name] = False
+                continue
+            entries = document.get("decisions")
+            if "id" in document and entries is None:
+                bare.append(name)
+                files[name] = False
+                entry = document
+            elif isinstance(entries, dict) and list(entries) == [entry_id]:
+                entry = entries[entry_id]
+            else:
+                self._error(f".ai/{name}: must hold one decision, with the id {entry_id}")
+                files[name] = False
+                continue
+            if entry_id in merged:
+                self._error(f".ai/{name}: {entry_id} is also in decisions.yaml")
+            merged[entry_id] = entry
+        if bare:
+            self._error(f".ai/{bare[0]}: needs the version and decisions lines around it"
+                        f"{f' (and {len(bare) - 1} more files)' if len(bare) > 1 else ''}. "
+                        "Run: aicac split --records-only")
+        self._run_schema_validation(files)
+        if not enforced:
+            self.warnings.extend(self.errors[already_reported:])
+            del self.errors[already_reported:]
+        elif merged:
+            self._parsed["decisions.yaml"] = {**main, "decisions": merged}
+            found["decisions.yaml"] = True
 
     # --------------------------------------------------------------- quality
 
@@ -483,6 +544,8 @@ class AICaCValidator:
         print("Files Found:")
         for filename, present in results["found_files"].items():
             status = "✓" if present else "✗"
+            if present and not (self.ai_dir / filename).exists():
+                filename = "decisions/"  # every decision has its own file
             print(f"  {status} .ai/{filename}")
         print()
 
