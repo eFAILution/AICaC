@@ -1,55 +1,21 @@
-# Sync recipe — keep `.ai/` in sync with code changes
+# Update `.ai/` after a code change
 
-When the user has just completed a code change that is likely to affect
-`.ai/`, offer to update the relevant file(s) in the same PR.
+Most changes need nothing. Check this list:
 
-## Change signals and which file to update
+| You just did this | Update |
+|---|---|
+| Made a choice that a reasonable person would question later | A new decision |
+| Reversed an earlier decision | A new decision. In the old one, set `status: superseded` and `superseded_by`. |
+| Fixed an error that took a while to understand | `errors.yaml` |
+| Changed a command listed in `context.yaml` or `workflows.yaml` | That entry |
+| Renamed or removed something listed in `architecture.yaml` | That entry and the ids that point to it |
 
-| You just did this                          | Update this file (and why)                       |
-|--------------------------------------------|--------------------------------------------------|
-| Added a new top-level `src/*/` directory   | `architecture.yaml` — add a component            |
-| Added a new CLI command / API endpoint     | `workflows.yaml` — add an `add_<X>` workflow    |
-| Changed a `package.json` script            | `context.yaml::common_tasks`                     |
-| Renamed a component directory              | `architecture.yaml` + all cross-refs             |
-| Switched a framework / made an ADR-worthy choice | `decisions.yaml` — new ADR                  |
-| Fixed a recurring error users hit          | `errors.yaml` — add entry                        |
-| Dropped a dependency                       | `architecture.yaml::dependencies`                |
+Skip refactors, formatting, and anything a reader would see in the code.
 
-## Minimal sync loop
+1. Find the entry with `aicac list`, then `aicac show <id>`. Don't read the whole file.
+2. Make the smallest change that makes it true again.
+3. If `.ai/decisions/` exists, add a new decision there as `<ID>.yaml`. Copy the shape of a file already in it.
+4. Run `aicac index` if the project has a generated `index.yaml`, then `aicac check`.
+5. Put the change in the same commit as the code.
 
-1. Read the diff. Classify each changed hunk against the table above.
-2. Load **only** the relevant `.ai/` file(s).
-3. Make the smallest correct change.
-4. Regenerate the index: `python3 .github/actions/aicac-adoption/scripts/generate_index.py .`
-5. Validate: `python3 .github/actions/aicac-adoption/scripts/validate.py .`
-6. Include the `.ai/` diff in the same commit/PR as the code change.
-
-## What NOT to sync automatically
-
-- **Internal refactors that don't cross component boundaries.** If you just
-  renamed a private function, don't touch `.ai/`.
-- **Whitespace / formatting changes.**
-- **Generated files that already track the source** (`.ai/index.yaml` is
-  auto-generated; update it explicitly but don't invent content for it).
-
-## ADR creation heuristic
-
-A change is ADR-worthy if at least two of these are true:
-- It affects multiple components
-- It's hard to reverse
-- Reasonable engineers would pick a different option
-- The rationale isn't visible from the code alone (e.g. "why not Flask?")
-
-If ADR-worthy, add a new `ADR-NNN` entry with:
-- `title`, `status: accepted`, `date: YYYY-MM`
-- `context` — what was the situation
-- `decision` — what we chose
-- `rationale` — 2-5 bullet points
-- `consequences.positive` / `consequences.negative`
-- `affects_components` (validator-enforced cross-ref)
-
-## Stale detection
-
-If you spot a cross-reference to a component that no longer exists, flag it
-to the user; don't silently delete it without confirming. Validator will catch
-this in CI anyway.
+A new decision needs `title`, `status`, `context` and `decision`. Add `alternatives_considered` with the reason each one lost, because that is what people look for later. Follow the project's own way of picking ids.

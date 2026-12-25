@@ -121,40 +121,17 @@ class AICaCBootstrap:
         files_created.append('context.yaml')
 
         # Create README.md
-        readme_content = f"""# .ai Directory
+        readme_content = """# .ai
 
-This directory contains AI-readable project documentation using the AICaC standard.
+This folder holds what an AI coding assistant can't work out from the code. The format is
+[AICaC](https://github.com/eFAILution/AICaC).
 
-## Files
+- `context.yaml` has the project's name, entrypoints and commands. It is the only file you need.
+- `decisions.yaml` has past decisions and why they were made.
+- `errors.yaml` has known errors and their fixes.
+- `workflows.yaml` and `architecture.yaml` are for things the code doesn't show.
 
-- `context.yaml` - Project metadata and overview (REQUIRED)
-- `architecture.yaml` - Component relationships (optional)
-- `workflows.yaml` - Common tasks and procedures (optional)
-- `decisions.yaml` - Architectural decisions (optional)
-- `errors.yaml` - Error patterns and solutions (optional)
-
-## Next Steps
-
-1. Review and complete TODO items in `context.yaml`
-2. Add additional files as needed for your project
-3. Reference this directory from your project's `AGENTS.md`
-4. Add an AICaC badge to your README.md
-
-See [AICaC specification](https://github.com/eFAILution/AICaC) for details.
-
-## AI-Assisted Completion
-
-To get help populating these files with AI:
-
-### Using GitHub Copilot
-Open files in your editor with Copilot enabled and use inline suggestions.
-
-### Using Claude Code or Cursor
-Ask your AI assistant to analyze your project and populate the .ai/ files:
-```
-Based on my project structure, help me complete the .ai/context.yaml file
-and add relevant architecture.yaml and workflows.yaml files.
-```
+Replace the `TODO` lines in `context.yaml` first. The check fails while it is still the empty starter.
 """
 
         readme_path = self.ai_dir / 'README.md'
@@ -170,11 +147,9 @@ and add relevant architecture.yaml and workflows.yaml files.
 
     def generate_pr_body(self, result: Dict) -> str:
         """Generate PR description for AICaC adoption."""
-        body = f"""## 🤖 Adopt AICaC (AI Context as Code)
+        body = f"""## Adopt AICaC (AI Context as Code)
 
 This PR introduces the [AICaC standard](https://github.com/eFAILution/AICaC) so AI coding assistants can look up why your project is the way it is.
-
-### What is AICaC?
 
 AICaC adds a `.ai/` directory for things an AI assistant can't work out from the code, such as past decisions and known errors. The files are checked for mistakes, and each entry has an id so it can be looked up.
 
@@ -187,30 +162,24 @@ AICaC adds a `.ai/` directory for things an AI assistant can't work out from the
         body += """
 ### Next Steps
 
-1. **Review `.ai/context.yaml`** - Complete the TODO items with your project details
-2. **Add optional files** (recommended):
-   - `.ai/architecture.yaml` - Component structure and relationships
-   - `.ai/workflows.yaml` - Common development tasks
-   - `.ai/decisions.yaml` - Architectural decision records
-   - `.ai/errors.yaml` - Common errors and solutions
+1. Replace the `TODO` lines in `.ai/context.yaml`. The check fails while it is still the empty starter.
+2. Add `.ai/decisions.yaml` and `.ai/errors.yaml` when you have something to put in them. `.ai/workflows.yaml` and `.ai/architecture.yaml` are for things the code doesn't show.
+3. Add this to `AGENTS.md`, so AI assistants know the folder is there. Use the newest [release](https://github.com/eFAILution/AICaC/releases) for the commit:
 
-3. **Use AI to help** - Ask GitHub Copilot, Claude Code, or Cursor to:
-   ```
-   Based on my project, help me populate the .ai/ directory files
-   ```
-
-4. **Add an AICaC badge** to your README.md once the check passes. It prints the right one.
-
-5. **Reference from AGENTS.md** (if you have one):
    ```markdown
-   For structured project context, see the `.ai/` directory.
+   Past decisions and known errors are in `.ai/`. This lists every entry on one line:
+   `uvx --from git+https://github.com/eFAILution/AICaC@<full commit SHA> aicac list`
+   To read one, use `aicac show <id>` in place of `aicac list`. If you can't run it,
+   search `.ai/` for a word from the question. Don't read whole files.
    ```
+
+4. Add the badge to your `README.md` once the check passes. The check prints the right one.
 
 ### Resources
 
-- [AICaC Specification](https://github.com/eFAILution/AICaC/blob/main/ai-context-as-code-whitepaper.md)
-- [Badge Guide](https://github.com/eFAILution/AICaC/blob/main/BADGES.md)
-- [Example Implementation](https://github.com/eFAILution/AICaC/tree/main/validation/examples/sample-project)
+- [The spec](https://github.com/eFAILution/AICaC/blob/main/spec/README.md)
+- [How to get the `aicac` command](https://github.com/eFAILution/AICaC#start)
+- [An example project](https://github.com/eFAILution/AICaC/tree/main/validation/examples/sample-project)
 
 ---
 *This PR was automatically generated by the [AICaC Adoption Action](https://github.com/eFAILution/AICaC)*

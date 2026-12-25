@@ -23,20 +23,12 @@ from pathlib import Path
 SHIM_BODY = """\
 # AICaC adopter
 
-Before answering any question about this project, read `AGENTS.md` at
-the repository root. It is the router for `.ai/*.yaml` — AICaC structured
-context files. Load only the `.ai/` file relevant to the current intent;
-do not load them all at once.
+Past decisions, known errors and project commands are in `.ai/`. Read
+`AGENTS.md` at the repository root first.
 
-Intent → load:
-- Project overview, dev commands → `.ai/context.yaml`
-- Components, dependencies, data flow → `.ai/architecture.yaml`
-- How-to, adding features → `.ai/workflows.yaml`
-- Why a decision was made → `.ai/decisions.yaml`
-- Errors, troubleshooting → `.ai/errors.yaml`
-
-Before loading any full file, check its `summary:` field or `.ai/index.yaml`
-to confirm the routing target.
+Run `aicac list` to see every entry on one line, and `aicac show <id>` to
+read one. Without the command, search `.ai/` for the id and read that entry.
+Don't read whole files.
 """
 
 
@@ -44,7 +36,7 @@ def _cursor_shim() -> str:
     """Cursor uses `.cursor/rules/*.mdc` with MDC frontmatter."""
     frontmatter = """\
 ---
-description: AICaC router — always read AGENTS.md first
+description: Where this project's decisions and known errors are
 alwaysApply: true
 ---
 

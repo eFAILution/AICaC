@@ -21,10 +21,10 @@ errors:
       - project.type not in enum (use 'other' + type_detail for exotic cases)
       - v1.x list form encountered — migrate to v2.0 dict form
     solutions:
-      - "Run: python .github/actions/aicac-adoption/scripts/validate.py ."
+      - "Run: aicac check"
       - Fix the reported leaf path first. Equally plausible oneOf/anyOf shapes keep their parent error instead of selecting by schema order.
       - Consult spec/v2/*.schema.json for the required shape
-      - "If migrating v1.x: python .github/actions/aicac-adoption/scripts/migrate_v2.py ."
+      - "If migrating v1.x: aicac migrate"
     reference: spec/README.md
   DEPRECATED_V1_LIST_FORM:
     symptom: "DEPRECATION: architecture.yaml uses list form for components; v2.0 prefers dict keyed by component id"
@@ -33,8 +33,8 @@ errors:
       - components / decisions / error_patterns given as YAML list
     solutions:
       - Convert list entries keyed by 'name' / 'id' / 'pattern' into a dict keyed by that value
-      - "Automated: python .github/actions/aicac-adoption/scripts/migrate_v2.py ."
-    reference: spec/README.md#migration-from-v1x--v20
+      - "Automated: aicac migrate"
+    reference: spec/README.md#versions
   COMMON_COMMANDS_DEPRECATED:
     symptom: "DEPRECATION: context.yaml uses 'common_commands'; v2.0 prefers 'common_tasks'"
     common_causes:
@@ -72,7 +72,7 @@ errors:
     solutions:
       - "export ANTHROPIC_API_KEY=your_key"
       - "Use a free provider instead: make perf-ollama or make perf-groq"
-    reference: validation/docs/quick-start.md
+    reference: validation/README.md
   GITHUB_ACTION_PERMISSION_ERROR:
     symptom: GitHub Actions is not permitted to create or approve pull requests
     common_causes:
@@ -99,7 +99,7 @@ errors:
       - README.md not found
     solutions:
       - "Set write: 'true' on the action to get a pull request with the right badge"
-      - "Manual: python .github/actions/aicac-adoption/scripts/update_badge.py <LEVEL>"
+      - "Or run: aicac badge"
   WRONG_COMPLIANCE_LEVEL:
     symptom: Badge shows lower compliance level than expected
     common_causes:
@@ -107,7 +107,7 @@ errors:
       - Files fail schema or cross-reference validation
       - Content-quality heuristic rejected TODO-only file
     solutions:
-      - "Run validator: python .github/actions/aicac-adoption/scripts/validate.py ."
+      - "Run: aicac check"
       - Check validator output for which file is failing and why
       - Ensure optional files have real content (not just TODO entries)
 troubleshooting_workflow:
@@ -116,7 +116,7 @@ troubleshooting_workflow:
   - step: Search this file
     action: Match symptom to an entry in .ai/errors.yaml
   - step: Run validator
-    action: "python .github/actions/aicac-adoption/scripts/validate.py ."
+    action: aicac check
   - step: Check GitHub Issues
     action: "https://github.com/eFAILution/AICaC/issues"
   - step: Ask for help

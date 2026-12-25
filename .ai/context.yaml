@@ -11,21 +11,19 @@ project:
     - markdown
     - yaml
 entrypoints:
-  whitepaper: ai-context-as-code-whitepaper.md
   spec: spec/README.md
   schemas: spec/v2/
   skill: skills/aicac/SKILL.md
   validation_scripts: validation/scripts/token_measurement.py
   adoption_action: .github/actions/aicac-adoption/action.yml
-  badge_guide: BADGES.md
 context_modules:
   architecture: architecture.yaml
   workflows: workflows.yaml
   decisions: decisions.yaml
   errors: errors.yaml
 common_tasks:
-  test: cd .github/actions/aicac-adoption && pytest
-  validate: python .github/actions/aicac-adoption/scripts/validate.py .
+  test: uv run --no-project --with-requirements .github/requirements-dev.txt pytest .github/actions/aicac-adoption/tests
+  validate: uvx --from . aicac check
   measure: make measure
   lint: python -m pylint validation/scripts/ .github/actions/aicac-adoption/scripts/
 constraints:

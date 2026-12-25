@@ -1,47 +1,28 @@
-# Migrate recipe — v1.x → v2.0
+# Move `.ai/` to a newer spec
 
-## What changed in v2.0
+Commit first, so the user can see and undo the change.
 
-| v1.x shape                                 | v2.0 canonical                          |
-|--------------------------------------------|-----------------------------------------|
-| `components: [- name: api, ...]`           | `components: {api: {...}}`              |
-| `decisions: [- id: ADR-001, ...]`          | `decisions: {ADR-001: {...}}`           |
-| `error_patterns: [- pattern: X, ...]`      | `errors: {SLUG: {symptom: X, ...}}`     |
-| `common_commands: {...}`                   | `common_tasks: {...}`                   |
-| `version: "1.0"` / `"1.1"`                 | `version: "2.0"`                        |
-| (implicit)                                 | new `summary:` field per file           |
-| (implicit)                                 | cross-ref fields: `touches_components`, `affects_components`, `depends_on`, `superseded_by` |
-| `project.type` free-form                   | `project.type` enum + `other` escape    |
+## From 1.x to 2.0
 
-## Automated migration
+1.x used lists, like `decisions: [{id: ADR-1}]`, plus `common_commands` and `error_patterns`. 2.0 keys every entry by id.
 
 ```bash
-python3 .github/actions/aicac-adoption/scripts/migrate_v2.py . --dry-run
-python3 .github/actions/aicac-adoption/scripts/migrate_v2.py .
-python3 .github/actions/aicac-adoption/scripts/validate.py .
+aicac migrate --dry-run
+aicac migrate
+aicac check
 ```
 
-This handles the structural rewrites. You still need to hand-add:
-- `summary:` fields (one sentence per file)
-- cross-reference fields (`touches_components`, `affects_components`, etc.)
-  where they make sense
-- canonical `project.type` (if the old value was something like `node-app`
-  or `python-app` — map to `web-app`/`library`/`cli` per the enum)
+`migrate` drops comments from the files it rewrites. Look at the diff, and put back any that matter.
 
-## Backward compatibility
+## From 2.0 to 2.1
 
-v2.0 validator accepts v1.x list-form files with a DEPRECATION warning.
-Projects can migrate incrementally. The warning becomes a hard error in v3.0
-(no timeline yet).
-
-## Verifying round-trip
+2.1 lets each decision be its own file. A project can stay on 2.0, and nothing breaks. Ask the user before you do this, because it can touch many files.
 
 ```bash
-# Before
-python3 .github/actions/aicac-adoption/scripts/validate.py . 2>&1 | grep -i deprecation
-
-# After
-python3 .github/actions/aicac-adoption/scripts/validate.py . --strict
+aicac split --dry-run
+aicac split                   # every decision gets a file, decisions.yaml goes away
+aicac split --records-only    # keeps decisions.yaml, fixes files already in .ai/decisions/
+aicac check
 ```
 
-No deprecation warnings, `--strict` passes → migration complete.
+`split` keeps comments. If it isn't sure, it changes nothing and says why. Search the project for scripts and docs that mention `decisions.yaml`, and tell the user what you find.

@@ -89,7 +89,7 @@ outputs:
 
   pr-number:
     description: 'PR number if created (setup mode)'
-    value: ${{ steps.create-pr.outputs.pr-number }}
+    value: ${{ steps.create-pr.outputs.pull-request-number }}
 
   setup-needed:
     description: 'Whether .ai/ directory needs to be created'

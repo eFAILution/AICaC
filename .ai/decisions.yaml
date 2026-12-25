@@ -133,7 +133,7 @@ decisions:
         - Time-intensive to execute
         - Requires API access and costs
     implementation: validation/scripts/token_measurement.py
-    reference: validation/docs/testing-framework.md
+    reference: validation/README.md
     affects_components: [validation_framework]
   ADR-007:
     title: Graceful degradation alongside README.md and AGENTS.md
