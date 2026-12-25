@@ -17,6 +17,13 @@ class BadgeUpdater:
 
     BADGE_PATTERN = r'\[\!\[AICaC\]\([^\)]+\)\]\([^\)]+\)'
 
+    # The same badge as an <img>, which READMEs use inside a centered block.
+    # No part can run past the next "<", so a long README full of broken tags stays fast.
+    HTML_BADGE_PATTERN = (
+        r'''((?i:<img(?=\s)(?:[^<>"']|"[^"<]*"|'[^'<]*')*?\ssrc\s*=\s*)["']https://img\.shields\.io/badge/)'''
+        r'''AICaC-[^"'?<>]+([^<>]*>)'''
+    )
+
     BADGE_TEMPLATES = {
         'Comprehensive': '[![AICaC](https://img.shields.io/badge/AICaC-Comprehensive-success.svg)](https://github.com/eFAILution/AICaC)',
         'Standard': '[![AICaC](https://img.shields.io/badge/AICaC-Standard-brightgreen.svg)](https://github.com/eFAILution/AICaC)',
@@ -34,7 +41,17 @@ class BadgeUpdater:
 
     def has_badge(self, content: str) -> bool:
         """Check if README already has AICaC badge."""
-        return bool(re.search(self.BADGE_PATTERN, content))
+        return bool(re.search(self.BADGE_PATTERN, content) or re.search(self.HTML_BADGE_PATTERN, content))
+
+    def set_badges(self, content: str, compliance_level: str) -> str:
+        """Set the AICaC badge to this level. An <img> badge keeps its other attributes.
+
+        Only the first <img> is changed. Later ones may be examples, like a table of the levels.
+        """
+        new_badge = self.get_badge_for_level(compliance_level)
+        new_name = re.search(r'/badge/([^)]+)', new_badge).group(1)
+        content = re.sub(self.BADGE_PATTERN, lambda _: new_badge, content)
+        return re.sub(self.HTML_BADGE_PATTERN, lambda m: m.group(1) + new_name + m.group(2), content, count=1)
 
     def update_badge(self, compliance_level: str) -> Tuple[bool, str]:
         """Update badge in README.md."""
@@ -48,7 +65,7 @@ class BadgeUpdater:
 
         if self.has_badge(content):
             # Replace existing badge
-            updated_content = re.sub(self.BADGE_PATTERN, new_badge, content)
+            updated_content = self.set_badges(content, compliance_level)
             action = "Updated"
         else:
             # Add badge after first heading or at top
@@ -99,14 +116,8 @@ class BadgeUpdater:
         if not self.has_badge(content):
             return False, None
 
-        expected_badge = self.get_badge_for_level(compliance_level)
-        current_badge_match = re.search(self.BADGE_PATTERN, content)
-
-        if current_badge_match:
-            current_badge = current_badge_match.group(0)
-            return current_badge == expected_badge, current_badge
-
-        return False, None
+        current_badge = re.search(self.BADGE_PATTERN, content) or re.search(self.HTML_BADGE_PATTERN, content)
+        return self.set_badges(content, compliance_level) == content, current_badge.group(0)
 
 
 def main():
