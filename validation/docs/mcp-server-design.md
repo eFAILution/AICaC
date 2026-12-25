@@ -303,8 +303,6 @@ else).
   repo's `validation/`, not the MCP server.
 - **No GitHub-Action wrapper**. Actions already work standalone via
   `eFAILution/AICaC/.github/actions/aicac-adoption`.
-- **No TOON conversion**. TOON is an optional compression format; not
-  part of the adoption surface.
 - **No authentication, no remote mode**. Local stdio only. If a remote
   AICaC-as-a-service is ever desired, that's a separate server.
 
