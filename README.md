@@ -180,25 +180,36 @@ same thin-entrypoint pattern without duplicating recipes.
     mode: setup  # or: maintain
 ```
 
-**Option 3: Manual**
+**Option 3: The `aicac` command**
+
+This runs in any project. You need [uv](https://docs.astral.sh/uv/), and no clone.
 
 ```bash
-python3 .github/actions/aicac-adoption/scripts/bootstrap.py /path/to/project
-python3 .github/actions/aicac-adoption/scripts/validate.py /path/to/project
+alias aicac='uvx --from git+https://github.com/eFAILution/AICaC@<full commit SHA> aicac'
+
+aicac init     # create a starter .ai/
+aicac check    # validate it
+aicac index    # rebuild .ai/index.yaml, replacing what is there
+aicac badge    # set the badge in README.md
 ```
+
+Take the commit from the [releases page](https://github.com/eFAILution/AICaC/releases). It has to be newer than 0.6.0.
+A tag can be moved to different code later. A full commit can't.
+
+You can also write the files by hand. You only need the command, or the Action, to check them.
 
 ### Validate
 
 ```bash
-pip install pyyaml jsonschema
-python3 .github/actions/aicac-adoption/scripts/validate.py .
+aicac check
 ```
 
-The validator checks, in order:
+It checks, in order:
 1. Required files present (`.ai/context.yaml`)
 2. JSON Schema conformance per file (`spec/v2/*.schema.json`)
 3. Cross-references (workflows → components, decisions → components, ADR supersession)
-4. Content-quality heuristics (rejects majority-TODO files)
+4. Content-quality heuristics (rejects majority-TODO files and an unfilled starter)
+5. The index, if you keep one, matches the other files
 
 ### Measure
 

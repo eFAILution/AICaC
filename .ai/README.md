@@ -32,9 +32,3 @@ Ask your AI assistant to analyze your project and populate the .ai/ files:
 Based on my project structure, help me complete the .ai/context.yaml file
 and add relevant architecture.yaml and workflows.yaml files.
 ```
-
-### Using Free AI (via API)
-Run the bootstrap script with AI assistance:
-```bash
-python .github/actions/aicac-adoption/bootstrap.py --with-ai --api-key=YOUR_KEY
-```

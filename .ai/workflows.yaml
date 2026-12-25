@@ -38,12 +38,12 @@ workflows:
     description: Add AICaC to an external project.
     steps:
       - action: bootstrap
-        command: python .github/actions/aicac-adoption/scripts/bootstrap.py /path/to/project
+        command: aicac init /path/to/project
       - action: customize
         file: .ai/context.yaml
         note: Fill in project-specific values, remove TODO markers.
       - action: validate
-        command: python .github/actions/aicac-adoption/scripts/validate.py /path/to/project
+        command: aicac check /path/to/project
       - action: add_badge
         file: README.md
         note: Paste badge from validator output.

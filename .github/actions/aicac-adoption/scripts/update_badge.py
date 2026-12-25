@@ -58,7 +58,7 @@ class BadgeUpdater:
         if not self.readme_path.exists():
             return False, "README.md not found"
 
-        with open(self.readme_path, 'r') as f:
+        with open(self.readme_path, 'r', encoding='utf-8') as f:
             content = f.read()
 
         new_badge = self.get_badge_for_level(compliance_level)
@@ -100,7 +100,7 @@ class BadgeUpdater:
             action = "Added"
 
         # Write back
-        with open(self.readme_path, 'w') as f:
+        with open(self.readme_path, 'w', encoding='utf-8') as f:
             f.write(updated_content)
 
         return True, f"{action} badge for compliance level: {compliance_level}"
@@ -110,7 +110,7 @@ class BadgeUpdater:
         if not self.readme_path.exists():
             return False, None
 
-        with open(self.readme_path, 'r') as f:
+        with open(self.readme_path, 'r', encoding='utf-8') as f:
             content = f.read()
 
         if not self.has_badge(content):

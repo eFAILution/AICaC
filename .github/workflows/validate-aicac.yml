@@ -86,6 +86,10 @@ jobs:
           echo '{"name": "valid-app"}' > /tmp/valid-project/package.json
           python .github/actions/aicac-adoption/scripts/bootstrap.py /tmp/valid-project
 
+          # The empty template must not pass
+          if python .github/actions/aicac-adoption/scripts/validate.py /tmp/valid-project; then exit 1; fi
+
+          sed -i 's/TODO: Add main entrypoint path/src\/main.js/' /tmp/valid-project/.ai/context.yaml
           OUTPUT=$(python .github/actions/aicac-adoption/scripts/validate.py /tmp/valid-project)
           echo "$OUTPUT"
           echo "$OUTPUT" | grep -q "Compliance Level: Minimal"
