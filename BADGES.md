@@ -199,7 +199,7 @@ This creates a PR with `.ai/` directory structure and adoption guide.
 
 ### For Existing Adopters (Maintenance)
 
-Add continuous validation and badge maintenance:
+Check `.ai/` and the badge on every change:
 
 ```yaml
 # .github/workflows/aicac-maintenance.yml
@@ -217,16 +217,13 @@ jobs:
   maintain:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
-      - uses: actions/checkout@v3
-      - uses: eFAILution/AICaC/.github/actions/aicac-adoption@main
-        with:
-          mode: maintain
-          update-badge: 'true'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: eFAILution/AICaC/.github/actions/aicac-adoption@<full commit SHA> # pick a release
 ```
 
-This validates compliance and automatically updates your badge when `.ai/` files change.
+This warns you when the badge is wrong. Add `write: 'true'` to get a pull request that fixes it.
 
 ## Dynamic Badges (Advanced)
 

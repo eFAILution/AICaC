@@ -11,30 +11,40 @@ on:
       - master
   workflow_dispatch:  # Allow manual triggering
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Unit Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
       - name: Install dependencies
         run: |
-          pip install pyyaml pytest pytest-cov tiktoken yamllint jsonschema
+          pip install --require-hashes --only-binary :all: -r .github/requirements-dev.txt
 
       - name: Lint YAML files
         run: |
           yamllint -d '{extends: relaxed, rules: {line-length: {max: 150}}}' .ai/ validation/examples/sample-project/.ai/
 
       - name: Lint GitHub Actions workflows
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
         run: |
-          bash <(curl https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash)
+          curl -fsSLo actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  actionlint.tar.gz" | sha256sum --check
+          tar -xzf actionlint.tar.gz actionlint
           ./actionlint
 
       - name: Run action tests
@@ -48,16 +58,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.11'
 
       - name: Install dependencies
         run: |
-          pip install pyyaml
+          pip install --require-hashes --only-binary :all: -r .github/actions/aicac-adoption/requirements.txt
 
       # Test 1: validate.py passes on sample project (common_commands accepted)
       - name: 'Integration: validate sample project'
@@ -105,28 +117,13 @@ jobs:
   aicac:
     name: AICaC Action
     runs-on: ubuntu-latest
-    permissions:
-      contents: write        # Needed to commit badge updates and push branches
-      pull-requests: write   # Needed to create PRs
-
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Check if .ai directory exists
-        id: check-aicac
-        run: |
-          if [ -d ".ai" ]; then
-            echo "mode=maintain" >> "$GITHUB_OUTPUT"
-            echo "📁 .ai/ directory found - running in maintain mode"
-          else
-            echo "mode=setup" >> "$GITHUB_OUTPUT"
-            echo "🚀 .ai/ directory not found - running in setup mode"
-          fi
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Run AICaC Action
         uses: ./.github/actions/aicac-adoption
         with:
-          mode: ${{ steps.check-aicac.outputs.mode }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          update-badge: 'true'
+          mode: maintain

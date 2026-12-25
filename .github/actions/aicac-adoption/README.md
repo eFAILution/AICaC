@@ -24,11 +24,11 @@ Automatically bootstrap AICaC adoption in your project:
 - Future: AI-assisted content generation
 
 ### 🔄 Maintain Mode (Default)
-Continuously validate and maintain compliance:
-- Validates `.ai/` structure
-- Checks compliance level (Minimal, Standard, Comprehensive)
-- Automatically updates badge in README.md
-- Fails CI if compliance drops
+Checks `.ai/` on every run and changes nothing:
+- Fails if a file is invalid, or if a committed `.ai/index.yaml` is out of date
+- Warns if the README badge is wrong, or if `.ai/` still uses the v1 shape. The index is checked once it is on v2
+- Leaves an index alone if it was not made by our generator
+- Set `write: 'true'` to get a pull request with the fixes instead
 
 ### ✅ Validate Mode
 Runs the compliance check without badge, index, migration-PR, or TOON maintenance writes. Set
@@ -63,37 +63,39 @@ jobs:
 
 Run manually to create a PR that adds `.ai/` directory.
 
-### Option 2: Continuous Maintenance (For Existing Adopters)
+### Option 2: Check every change
 
 ```yaml
-# .github/workflows/aicac-maintenance.yml
-name: AICaC Maintenance
+# .github/workflows/aicac.yml
+name: AICaC
 
 on:
   push:
-    paths:
-      - '.ai/**'
+    branches: [main]
   pull_request:
-    paths:
-      - '.ai/**'
+
+permissions:
+  contents: read
 
 jobs:
-  maintain:
+  aicac:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-
-      - name: Validate and Update
-        uses: eFAILution/AICaC/.github/actions/aicac-adoption@main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          mode: maintain
-          update-badge: 'true'
+          persist-credentials: false
+      - uses: eFAILution/AICaC/.github/actions/aicac-adoption@<full commit SHA> # pick a release
 ```
 
-This will:
-1. Validate compliance when `.ai/` files change
-2. Update badge in README.md to match current level
-3. Auto-commit badge updates
+To get fixes as a pull request, add `write: 'true'` and give the job these permissions:
+
+```yaml
+    permissions:
+      contents: write
+      pull-requests: write
+```
+
+The pull request only opens from your default branch. GitHub signs its commit when you use the default token or a GitHub App token, so it works with rules that need signed commits. A personal access token gives an unsigned commit. Nothing is ever pushed straight to your branches.
 
 ### Option 3: Validation Only (No Auto-Updates)
 
@@ -111,6 +113,7 @@ This will:
 | `mode` | Operation mode: `setup`, `maintain`, or read-only `validate` | `maintain` | No |
 | `github-token` | GitHub token for creating PRs | `${{ github.token }}` | No |
 | `project-path` | Path to project directory | `.` | No |
+| `write` | Open a pull request with fixes. Without it, the badge, index and migration settings below only report. | `false` | No |
 | `update-badge` | Auto-update badge in README | `true` | No |
 | `strict` | Pass `--strict` so warnings and errors always fail (`maintain` or `validate`, including staged migration) | `false` | No |
 | `auto-migrate` | In `maintain`, stage and open a PR for v1.x → v2.0 migration when needed | `true` | No |
@@ -130,7 +133,7 @@ This will:
 | `pr-number` | PR number if created (setup mode) |
 | `setup-needed` | Whether `.ai/` needs to be created |
 | `migration-needed` | `true` if v1.x `.ai/` shape was detected |
-| `index-stale` | `true` if `.ai/index.yaml` was regenerated during this run |
+| `index-stale` | `true` if `.ai/index.yaml` is missing or out of date |
 | `schema-violations` | Count of schema violations (0 if clean) |
 
 ### About `install-shims`

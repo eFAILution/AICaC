@@ -1,0 +1,5 @@
+-r actions/aicac-adoption/requirements.in
+pytest==9.*
+pytest-cov==7.*
+tiktoken==0.*
+yamllint==1.*
