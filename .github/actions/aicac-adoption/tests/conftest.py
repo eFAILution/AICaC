@@ -6,6 +6,7 @@ import pytest
 import tempfile
 import shutil
 import json
+import sys
 from pathlib import Path
 
 
@@ -224,3 +225,17 @@ This is a test project.
         f.write(readme)
 
     return temp_project_dir
+
+
+@pytest.fixture
+def aicac(monkeypatch, capsys):
+    """Run the aicac command. Returns (exit code, everything it printed)."""
+    from scripts import cli
+
+    def run(*args):
+        monkeypatch.setattr(sys, "argv", ["aicac", *map(str, args)])
+        code = cli.main()
+        captured = capsys.readouterr()
+        return code, captured.out + captured.err
+
+    return run

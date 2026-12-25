@@ -75,7 +75,7 @@ class TestAICaCBootstrap:
         with open(context_path) as f:
             context = yaml.safe_load(f)
 
-        assert context['version'] == '2.0'
+        assert context['version'] == '2.1'
         assert context['project']['name'] == 'test-node-project'
         # node-app maps to canonical 'web-app' in v2.0
         assert context['project']['type'] == 'web-app'
@@ -161,4 +161,4 @@ class TestAICaCBootstrap:
         assert context_path.exists()
         with open(context_path) as f:
             context = yaml.safe_load(f)
-        assert context['version'] == '2.0'
+        assert context['version'] == '2.1'

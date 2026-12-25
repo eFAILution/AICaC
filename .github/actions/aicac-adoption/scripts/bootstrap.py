@@ -98,7 +98,7 @@ class AICaCBootstrap:
         canonical_type = type_map.get(detected_type, 'other')
 
         context = {
-            'version': '2.0',
+            'version': '2.1',
             'summary': f"TODO: one-line summary of {analysis['project_name']}",
             'project': {
                 'name': analysis['project_name'],

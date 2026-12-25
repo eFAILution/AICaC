@@ -9,7 +9,9 @@ import argparse
 import json
 import sys
 
-from . import bootstrap, generate_index, install_shims, migrate_v2
+import yaml
+
+from . import bootstrap, entries, generate_index, install_shims, migrate_v2
 from .update_badge import BadgeUpdater
 from .validate import AICaCValidator
 
@@ -53,9 +55,12 @@ def badge() -> int:
 
 COMMANDS = {
     "check": (check, "validate .ai/ and its index"),
+    "list": (entries.list_entries, "list every entry: id, status, title"),
+    "show": (entries.show, "print single entries by id"),
     "index": (generate_index.main, "rebuild .ai/index.yaml"),
     "init": (bootstrap.main, "create a starter .ai/"),
     "migrate": (migrate_v2.main, "move a v1 .ai/ to v2"),
+    "split": (entries.split, "move decisions to one file each (spec 2.1)"),
     "badge": (badge, "set the README badge"),
     "shims": (install_shims.main, "write pointer files for other AI tools"),
 }
@@ -77,4 +82,8 @@ def main() -> int:
 
     command = sys.argv.pop(1)
     sys.argv[0] = f"aicac {command}"
-    return COMMANDS[command][0]() or 0
+    try:
+        return COMMANDS[command][0]() or 0
+    except (yaml.YAMLError, UnicodeDecodeError) as exc:
+        print(f"A file in .ai/ can't be read. Run: aicac check\n{exc}", file=sys.stderr)
+        return 1

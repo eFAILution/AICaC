@@ -56,8 +56,10 @@ routing:
   - workflows.yaml
   why_decision:
   - decisions.yaml
+  - decisions/
   error_troubleshooting:
   - errors.yaml
   deep_architecture:
   - architecture.yaml
   - decisions.yaml
+  - decisions/

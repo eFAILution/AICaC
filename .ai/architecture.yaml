@@ -32,6 +32,7 @@ components:
       - .github/actions/aicac-adoption/scripts/update_badge.py: README badge updater
       - .github/actions/aicac-adoption/scripts/generate_index.py: Optional index.yaml generator
       - .github/actions/aicac-adoption/scripts/cli.py: The aicac command, which runs the scripts above in any project
+      - .github/actions/aicac-adoption/scripts/entries.py: Lists, shows and splits single entries
       - pyproject.toml: Packages the scripts and spec/v2 schemas for uvx
     external_dependencies:
       - pyyaml

@@ -15,9 +15,13 @@ confirm you've picked the right file before loading the rest. The optional
 | Project overview, entrypoints, dev/test commands      | `.ai/context.yaml`        |
 | Components, dependencies, data flow                   | `.ai/architecture.yaml`   |
 | How to do X, adoption steps, migration, measurement   | `.ai/workflows.yaml`      |
-| Why we did X, trade-offs, ADRs                        | `.ai/decisions.yaml`      |
+| Why we did X, trade-offs, ADRs                        | one entry from `.ai/decisions.yaml` or `.ai/decisions/` |
 | Errors, validation failures, troubleshooting          | `.ai/errors.yaml`         |
 | Which ids/keys exist in each file                     | `.ai/index.yaml`          |
+
+Decision and error files grow, so read one entry and not the whole file. Run
+`aicac list decisions`, then `aicac show ADR-008`. Without the command, search
+for the id and read from there. A file in `.ai/decisions/` is named by its id.
 
 **Examples:**
 - "How do I run the measurements?" → `.ai/workflows.yaml` → `run_token_measurement`

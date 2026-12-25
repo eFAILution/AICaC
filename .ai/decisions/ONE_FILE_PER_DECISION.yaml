@@ -1,0 +1,30 @@
+version: '2.1'
+decisions:
+  ONE_FILE_PER_DECISION:
+    title: Spec 2.1 allows one file per decision, in the same shape as decisions.yaml
+    date: '2026-12-25'
+    status: proposed
+    context: >-
+      On the biggest project using AICaC, decisions.yaml is 44,691 tokens and a typical entry is 942. Reading the
+      whole file to answer one question wastes most of it. Every branch that adds a decision also edits the same
+      file, so they conflict. Two projects had already split theirs, each in its own shape.
+    decision: >-
+      A decision can live in .ai/decisions/<ID>.yaml. The file is a normal decisions document with one entry, and the
+      id is the file name. decisions.yaml still works, alone or next to the folder.
+    rationale:
+      - The same schema checks both places.
+      - All ten files in gitlab-component-helper already had this shape.
+      - An entry can move between the two places without being rewritten.
+    alternatives_considered:
+      - name: A bare entry with an id field, as Argus does
+        rejected_because: Two lines shorter, but it needs a second schema.
+      - name: Let every .ai/ file be split, with a manifest
+        rejected_because: Only decisions have outgrown one file so far.
+      - name: List the files in index.yaml
+        rejected_because: Every new decision would then edit a shared file again.
+    consequences:
+      positive:
+        - Projects on 2.0 keep passing. Problems in the folder are only warnings until context.yaml says 2.1.
+      negative:
+        - Decisions can be in two places, so tools have to look in both.
+    affects_components: [specification, adoption_action]
