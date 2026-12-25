@@ -4,6 +4,7 @@ Tests for update_badge.py - README badge updating
 
 import pytest
 import sys
+import time
 from pathlib import Path
 
 # Add scripts directory to path
@@ -237,3 +238,72 @@ Some description.
         assert 'Comprehensive' in content
         assert 'success' in content
         assert 'Standard' not in content
+
+
+HTML_README = """<h1 align="center">My Project</h1>
+
+<p align="center">
+  <a href="https://example.com/ci"><img src="https://img.shields.io/badge/build-passing-green.svg" alt="CI"></a>
+  <a href="https://github.com/eFAILution/AICaC">{badge}</a>
+</p>
+
+## See it in action
+
+Some text.
+"""
+URL = "https://img.shields.io/badge/AICaC-"
+
+
+class TestHtmlBadge:
+    """A README can show the badge as an <img>, for example in a centered block."""
+
+    @pytest.mark.parametrize("before, after", [
+        (f'<img src="{URL}Minimal-green.svg" alt="AICaC">',
+         f'<img src="{URL}Comprehensive-success.svg" alt="AICaC">'),
+        (f"<img alt='AI context' height='20' src='{URL}Not%20Adopted-red.svg?style=flat-square' />",
+         f"<img alt='AI context' height='20' src='{URL}Comprehensive-success.svg?style=flat-square' />"),
+        (f'<IMG\n  alt="AICaC-Minimal-green.svg"\n  SRC="{URL}Minimal-green.svg">',
+         f'<IMG\n  alt="AICaC-Minimal-green.svg"\n  SRC="{URL}Comprehensive-success.svg">'),
+        (f'<img src="{URL}Not Adopted-red.svg" alt="AICaC">',
+         f'<img src="{URL}Comprehensive-success.svg" alt="AICaC">'),
+        (f'<img alt="a -> b" src="{URL}Minimal-green.svg">',
+         f'<img alt="a -> b" src="{URL}Comprehensive-success.svg">'),
+    ], ids=["usual", "other attributes", "several lines", "space in the name", "arrow in the text"])
+    def test_updates_the_image_and_adds_nothing(self, temp_project_dir, before, after):
+        readme = temp_project_dir / 'README.md'
+        readme.write_text(HTML_README.format(badge=before))
+        updater = BadgeUpdater(str(temp_project_dir))
+        assert updater.check_badge_accuracy('Comprehensive') == (False, before)
+
+        success, message = updater.update_badge('Comprehensive')
+
+        assert success is True
+        assert 'Updated' in message
+        assert readme.read_text() == HTML_README.format(badge=after)
+        assert updater.check_badge_accuracy('Comprehensive') == (True, after)
+
+    def test_a_right_badge_is_left_alone(self, temp_project_dir):
+        readme = temp_project_dir / 'README.md'
+        text = HTML_README.format(badge=f'<img src="{URL}Comprehensive-success.svg" alt="AICaC">')
+        readme.write_text(text)
+        BadgeUpdater(str(temp_project_dir)).update_badge('Comprehensive')
+        assert readme.read_text() == text
+
+    @pytest.mark.parametrize("other", [
+        '<img src="https://img.shields.io/badge/build-passing-green.svg" alt="AICaC">',
+        f'<img data-src="{URL}Minimal-green.svg" src="logo.png">',
+        f'<a href="{URL}Minimal-green.svg">AICaC</a>',
+    ], ids=["another badge", "another attribute", "a link"])
+    def test_other_html_is_not_the_badge(self, other):
+        assert BadgeUpdater('.').has_badge(other) is False
+
+    def test_only_the_first_image_is_the_badge(self):
+        table = f'<img src="{URL}Minimal-green.svg"> <img src="{URL}Standard-brightgreen.svg">'
+        text = f'<img src="{URL}Minimal-green.svg">\n{table}'
+        assert BadgeUpdater('.').set_badges(text, 'Comprehensive') == f'<img src="{URL}Comprehensive-success.svg">\n{table}'
+
+    @pytest.mark.parametrize("piece", ["<img ", "<img\n", '<img a="', f'<img src="{URL}', '<img src="x.png" '])
+    def test_a_long_broken_readme_stays_fast(self, piece):
+        start = time.perf_counter()
+        assert BadgeUpdater('.').has_badge(piece * (300_000 // len(piece))) is False
+        assert time.perf_counter() - start < 2  # a pattern that can run to the end of the file takes over a minute
